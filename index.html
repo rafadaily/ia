@@ -14,7 +14,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<title>RAFA.IA — Escala</title>
+<title>Rafael Alves — Escala</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -467,7 +467,7 @@ function header() {
   const [t,c] = statusText();
   return '<header class="top">' +
     '<div class="brand"><svg width="44" height="44" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#1A2030" stroke="#2C3445"/><rect x="8" y="9" width="7" height="7" rx="2" fill="#FF7A6B"/><rect x="19" y="9" width="7" height="7" rx="2" fill="#4F8DF7"/><rect x="8" y="19" width="7" height="7" rx="2" fill="#F5C542"/><rect x="19" y="19" width="7" height="7" rx="2" fill="#3DDC84"/></svg>' +
-    '<div><div class="n">RAFA<span>.IA</span></div><div class="s">Escala</div></div></div>' +
+    '<div><div class="n">Rafael Alves</div><div class="s">Escala</div></div></div>' +
     '<div class="nav"><button class="ib" data-act="prev" aria-label="Anterior">‹</button><h1>' + title + '</h1><button class="ib" data-act="next" aria-label="Próximo">›</button><button class="btn" data-act="today">Hoje</button></div>' +
     '<div class="acts"><div class="seg" role="tablist">' + [['mes','Mês'],['lista','Lista'],['ano','Ano']].map(([v,n]) => '<button data-act="view" data-v="' + v + '" class="' + (S.view === v ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
     '<button class="btn" data-act="more">Valores padrão</button>' +
@@ -567,7 +567,14 @@ function side(st) {
     const SVS = PAID.filter(s => st.h[s] > 0);
     const SH = SVS.reduce((a, s) => a + st.h[s], 0) || 1;
     const sorted = SVS.filter(s => st.h[s] > 0).sort((a,b) => st.h[b] - st.h[a]);
-    hs = '<div class="sub">Horas por serviço</div><div class="bar">' + sorted.map(s => '<i style="display:block;background:' + SV[s].c + ';width:' + (st.h[s]/SH*100).toFixed(2) + '%"></i>').join('') + '</div>' +
+    // Remuneração por serviço (líquido: recebido quando informado, senão previsto)
+    const moR = getMo(S.y, S.m);
+    const pay = {}; SVS.forEach(s => { const r = moR.real[s]; pay[s] = (r !== null && r !== undefined) ? r : (st.net[s] || 0); });
+    const SP = SVS.reduce((a, s) => a + pay[s], 0);
+    const brl0 = v => (Math.round(v) || 0).toLocaleString('pt-BR', { style:'currency', currency:'BRL', maximumFractionDigits:0 });
+    if (SP > 0) hs += '<div class="sub">Remuneração por serviço</div><div class="bar">' + SVS.filter(s => pay[s] > 0).sort((a,b) => pay[b] - pay[a]).map(s => '<i style="display:block;background:' + SV[s].c + ';width:' + (pay[s]/SP*100).toFixed(2) + '%"></i>').join('') + '</div>' +
+      '<div class="lst">' + SVS.map(s => '<div><span class="dot" style="background:' + SV[s].c + '"></span><span class="nm">' + SV[s].name + '</span><span class="h">' + brl0(pay[s]) + '</span><span class="p">' + Math.round(pay[s]/SP*100) + '%</span></div>').join('') + '</div>';
+    hs += '<div class="sub">Horas por serviço</div><div class="bar">' + sorted.map(s => '<i style="display:block;background:' + SV[s].c + ';width:' + (st.h[s]/SH*100).toFixed(2) + '%"></i>').join('') + '</div>' +
       '<div class="lst">' + SVS.map(s => '<div><span class="dot" style="background:' + SV[s].c + '"></span><span class="nm">' + SV[s].name + '</span><span class="h">' + fmtH(st.h[s]) + '</span><span class="p">' + Math.round(st.h[s]/SH*100) + '%</span></div>').join('') + '</div>';
     const ac = st.hAll - st.hWork, mix = [['Trabalho', st.hWork, '#B91C1C'], ['Acadêmico', ac, '#7FA8E6']];
     if (ac > 0) hs += '<div class="sub">Trabalho × Acadêmico</div><div class="bar">' + mix.map(([n,h,c]) => '<i style="display:block;background:' + c + ';width:' + (h/st.hAll*100).toFixed(2) + '%"></i>').join('') + '</div>' +
@@ -1040,7 +1047,7 @@ function confirmLogout() { return true; }
 function loginScreen(msg) {
   document.getElementById('app').innerHTML = '<div class="wrap" style="min-height:100vh;display:flex;align-items:center;justify-content:center"><div class="sh" style="text-align:center;align-items:center;max-width:380px">' +
     '<svg width="64" height="64" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#1A2030" stroke="#2C3445"/><rect x="8" y="9" width="7" height="7" rx="2" fill="#FF7A6B"/><rect x="19" y="9" width="7" height="7" rx="2" fill="#4F8DF7"/><rect x="8" y="19" width="7" height="7" rx="2" fill="#F5C542"/><rect x="19" y="19" width="7" height="7" rx="2" fill="#3DDC84"/></svg>' +
-    '<div><div class="brand"><div style="margin:0 auto"><div class="n">RAFA<span>.IA</span></div><div class="s">Escala</div></div></div></div>' +
+    '<div><div class="brand"><div style="margin:0 auto"><div class="n">Rafael Alves</div><div class="s">Escala</div></div></div></div>' +
     '<button class="btn pri" id="glogin" style="justify-content:center;width:100%;height:48px">Entrar com Google</button>' +
     (msg ? '<div class="msg" style="width:100%">' + esc(msg) + '</div>' : '') + '</div></div>';
   document.getElementById('glogin').onclick = async () => {
