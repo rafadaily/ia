@@ -387,9 +387,9 @@ function stats(y, m) {
 }
 function chipLabel(e, plain) {
   const suf = e.kind === 'mt' ? ' · MT' : e.kind === 'cin' ? ' · Cinderela' : '';
-  if (SV[e.svc] && SV[e.svc].legacy) return (!plain && e.kind === 'pd' ? '☀ ' : '') + SV[e.svc].name + suf;
+  const icon = plain ? '' : e.kind === 'pd' && !isAcad(e) ? '☀ ' : (e.kind === 'pn' || e.kind === 'cin') ? '☾ ' : '';
+  if (SV[e.svc] && SV[e.svc].legacy) return icon + SV[e.svc].name + suf;
   const base = e.svc === 'rd' ? (e.place || 'Rede D’Or') : e.svc === 'hm' ? ('HMS' + (e.place ? ' · ' + e.place : '')) : e.svc === 'rbd' ? 'RBD' : e.svc === 'aula' ? 'Aula' : e.svc === 'estudo' ? 'Estudo' : 'HSI';
-  const icon = !plain && e.kind === 'pd' && !isAcad(e) ? '☀ ' : '';
   return icon + base + (e.svc === 'rbd' && e.rs ? ' (' + e.rs + 'º)' : '') + suf;
 }
 function chipStyle(e) {
