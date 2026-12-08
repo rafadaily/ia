@@ -193,18 +193,28 @@ function save(id, data) {
   if (id === 'cfg') { D.cfg = data; FinRules.load(data.seed); } else if (id === 'pat') D.pat = data; else D.tx[id] = data;
   S.ver++; pending.set(id, data); flush(); render();
 }
+/* grava cada documento pendente; um que falhe não trava os outros */
 async function flush() {
   if (flushing || !F) return; flushing = true;
-  while (pending.size) {
-    const [id, data] = pending.entries().next().value;
-    try { await F.doc(FP + id).set(data); S.status = 'ok'; }
-    catch (e) { S.status = 'error'; console.error(e); break; }
-    if (pending.get(id) === data) pending.delete(id);
+  const failed = new Map();
+  for (const [id, data] of [...pending.entries()]) {
+    try { await F.doc(FP + id).set(data); if (pending.get(id) === data) pending.delete(id); }
+    catch (e) {
+      if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 1200)); try { await F.doc(FP + id).set(data); if (pending.get(id) === data) pending.delete(id); continue; } catch (e2) { e = e2; } }
+      failed.set(id, e); console.error('Falha ao salvar ' + id, e);
+    }
   }
+  S.status = failed.size ? 'error' : 'ok';
+  S.err = failed.size ? [...failed.values()][0] : null;
   flushing = false; setStatus();
+  if (failed.size && !S.retry) { S.retry = setTimeout(() => { S.retry = null; flush(); }, 30000); }
 }
 function setCfg(fn) { const c = JSON.parse(JSON.stringify(D.cfg || {})); fn(c); save('cfg', c); }
-function setStatus() { const el = document.getElementById('st'); if (el) el.textContent = S.status === 'error' ? 'Erro ao salvar — verifique a conexão' : S.status === 'local' ? 'Sem sincronização' : ''; }
+function setStatus() {
+  const el = document.getElementById('st'); if (!el) return;
+  const e = S.err, code = e && e.code;
+  el.textContent = S.status === 'error' ? (code === 'permission-denied' ? 'Sem permissão para salvar na sua conta' : code === 'unavailable' ? 'Sem conexão: tentando salvar de novo' : 'Erro ao salvar: ' + ((e && (e.message || code)) || 'desconhecido').slice(0, 120)) : S.status === 'local' ? 'Sem sincronização' : pending.size ? 'Salvando…' : '';
+}
 
 /* CDI do mês (Banco Central, série 4391 — CDI acumulado no mês, % a.m.) */
 async function loadCdi() {

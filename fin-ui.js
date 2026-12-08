@@ -315,7 +315,7 @@ document.addEventListener('click', ev => {
     case 'aptp': M.tp = v; renderModal(); break;
     case 'asave': saveAporte(); break;
     case 'isave': {
-      if (M.rules) { const rr = M.rules; setCfg(c => { c.seed = rr; }); }
+      if (M.rules) { const rr = JSON.stringify(M.rules); setCfg(c => { c.seed = rr; }); }
       const r = M.res && M.res.docs.length ? applyImport(M.res.docs) : null;
       S.picked = false; pickStartMonth(); render();
       M.done = (r ? r.n + ' lançamentos novos em ' + r.months + ' meses. ' : '') + (M.rules ? 'Regras de classificação salvas. ' : '') + 'Os dados já aparecem nas abas.'; M.res = null; M.rules = null; renderModal(); break; }

@@ -17,6 +17,7 @@
   }
   const mk = a => { try { return a && a[0] ? new RegExp(a[0], a[1] || '') : null; } catch (e) { return null; } };
   function load(seed) {
+    if (typeof seed === 'string') { try { seed = JSON.parse(seed); } catch (e) { seed = null; } }   // guardado como texto: o Firestore não aceita listas dentro de listas
     if (!seed || seed.kind !== 'fin-rules') { RS = EMPTY(); return; }
     const redemix = mk(seed.redemix);
     RS = {
