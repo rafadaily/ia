@@ -214,7 +214,7 @@ async function libs() {
   return { pdfjs: window.pdfjsLib, JSZip: window.JSZip };
 }
 function mImport() {
-  let body = '<label class="drop" id="drop" tabindex="0"><input type="file" id="fin-files" multiple accept=".pdf,.ofx,.zip,.json" style="display:none">' +
+  let body = '<label class="drop" id="drop" tabindex="0"><input type="file" id="fin-files" multiple accept=".pdf,.ofx,.zip,.json,.gz" style="display:none">' +
     (M.busy ? 'Lendo ' + esc(M.busy) + '…' : '<b style="color:var(--ink)">Escolher arquivos</b> ou arraste aqui<br><span style="font-size:12px;color:var(--mut)">Faturas do cartão Nubank e extratos da conta Nubank (PDF ou OFX), extratos do BB (OFX). Pode ser .zip.</span>') + '</label>' +
     '<span style="font-size:12px;color:var(--mut)">Os arquivos são lidos aqui no navegador; só os lançamentos vão para a sua conta.</span>';
   if (M.res) {
@@ -236,14 +236,33 @@ function mImport() {
   const nf = (M.res ? M.res.docs.length : 0) + (M.rules ? 1 : 0), can = nf && !M.done;
   return dlg('Importar extratos', body, '<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-act="close">' + (M.done ? 'Fechar' : 'Cancelar') + '</button>' + (can ? '<button class="btn pri" data-act="isave">Importar ' + nf + ' arquivo' + (nf > 1 ? 's' : '') + '</button>' : '') + '</div>', 600);
 }
+/* arquivo único de dados (fin-pack): volta ao formato que a importação usa */
+function unpack(o) {
+  return (o.docs || []).map(x => {
+    if (x.k === 'c') return { kind: 'fatura', key: x.key, total: x.total, sum: x.sum, ok: x.ok, tx: x.tx.map(([d, desc, v, id]) => { const pm = desc.match(/ - Parcela (\d+)\/(\d+)$/); return { d, desc, v, id, src: 'card', fat: x.key, parc: pm ? pm[1] + '/' + pm[2] : '', est: desc.replace(/ - Parcela \d+\/\d+$/, '') }; }) };
+    const tx = x.tx.map(([d, type, party, v, id]) => ({ d, type, party, v, id, desc: party ? type + ' · ' + party : type, est: party || type, src: x.k === 'n' ? 'nu' : x.bank }));
+    if (x.k === 'n') return { kind: 'nuconta', ini: x.ini, fim: x.fim, sum: x.sum, ok: true, tx };
+    return { kind: 'ofx', bank: x.bank, start: x.start, end: x.end, bal: x.bal, balDate: x.balDate, tx };
+  });
+}
 const dKey = x => x.kind === 'fatura' ? 'c' + x.key : x.kind === 'nuconta' ? 'n' + x.ini : (x.bank || 'o') + x.end;
 const ymLabK = k => MS[+k.slice(5, 7) - 1] + '/' + k.slice(0, 4);
 async function readImport(files) {
   M.busy = files.length + ' arquivo' + (files.length > 1 ? 's' : ''); M.done = null; renderModal();
   try {
-    const js = files.filter(f => /\.json$/i.test(f.name)), rest = files.filter(f => !/\.json$/i.test(f.name));
-    for (const f of js) { try { const o = JSON.parse(await f.text()); if (o && o.kind === 'fin-rules') M.rules = o; else throw 0; } catch (e) { M.res = M.res || { docs: [], errs: [] }; M.res.errs.push(f.name + ': arquivo de regras inválido'); } }
+    const isJ = f => /\.json(\.gz)?$/i.test(f.name), js = files.filter(isJ), rest = files.filter(f => !isJ(f));
+    const packDocs = [];
+    for (const f of js) {
+      try {
+        const txt = /\.gz$/i.test(f.name) ? await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text() : await f.text();
+        const o = JSON.parse(txt);
+        if (o && o.kind === 'fin-rules') M.rules = o;
+        else if (o && o.kind === 'fin-pack') { if (o.rules) M.rules = o.rules; packDocs.push(...unpack(o)); }
+        else throw 0;
+      } catch (e) { M.res = M.res || { docs: [], errs: [] }; M.res.errs.push(f.name + ': arquivo inválido'); }
+    }
     const L = rest.length ? await libs() : null, r = rest.length ? await FinImport.readFiles(rest, L) : { docs: [], errs: [] };
+    r.docs = packDocs.concat(r.docs);
     if (M && M.k === 'import') {
       const prev = M.res || { docs: [], errs: [] }, by = new Map();
       prev.docs.concat(r.docs).forEach(x => by.set(dKey(x), x));   // o mesmo período em dois arquivos (PDF e OFX, ou baixado duas vezes) entra uma vez só
