@@ -5,14 +5,22 @@
    Retorna null para o que não é gasto (transferências próprias, aplicações, pagamento de fatura, entradas). */
 (function (root) {
   'use strict';
-  const EMPTY = () => ({ exact: {}, rx: [], conv: null, redemix: null, self: null, groups: {}, display: [], extra: [] });
+  const EMPTY = () => ({ people: {}, exact: {}, rx: [], conv: null, redemix: null, self: null, groups: {}, display: [], extra: [] });
   let RS = EMPTY();
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+  /* pessoas: nome igual, ou nome cortado pelo banco (mínimo 18 letras) */
+  function person(name) {
+    const n = norm(name); if (!n) return null;
+    if (RS.people[n]) return RS.people[n];
+    if (n.length >= 18) for (const k in RS.people) if (k.startsWith(n) || n.startsWith(k)) return RS.people[k];
+    return null;
+  }
   const mk = a => { try { return a && a[0] ? new RegExp(a[0], a[1] || '') : null; } catch (e) { return null; } };
   function load(seed) {
     if (!seed || seed.kind !== 'fin-rules') { RS = EMPTY(); return; }
     const redemix = mk(seed.redemix);
     RS = {
-      exact: seed.exact || {}, conv: mk(seed.conv), redemix, self: mk(seed.self), groups: seed.groups || {},
+      people: Object.fromEntries(Object.entries(seed.people || {}).map(([k, v]) => [norm(k), v])), exact: seed.exact || {}, conv: mk(seed.conv), redemix, self: mk(seed.self), groups: seed.groups || {},
       rx: (seed.rx || []).map(r => [r[0], r[1], mk([r[2], r[3]])]).filter(r => r[2]),
       display: (seed.display || []).map(r => [r[0] === '__REDEMIX__' ? redemix : mk([r[0], r[1]]), r[2]]).filter(r => r[0]),
       extra: seed.extraSubs || []
@@ -39,6 +47,7 @@
       if (/Saque|Banco 24 ?Horas|TAA/i.test(t.type || '')) return { cat: 'Outros', sub: 'Saques em dinheiro' };
       if (/Tarifa/i.test(t.type || '')) return { cat: 'Outros', sub: 'Tarifas bancárias' };
     }
+    if (t.src !== 'card') { const pp = person(t.party); if (pp) return pp === 'x' ? null : { cat: pp[0], sub: pp[1] }; }
     const ex = RS.exact[est]; if (ex) return { cat: ex[0], sub: ex[1] };
     if (RS.redemix && RS.redemix.test(est)) return { cat: 'Alimentação', sub: 'Mercado' };
     if (RS.conv && RS.conv.test(est)) return { cat: 'Alimentação', sub: 'Conveniência' };
