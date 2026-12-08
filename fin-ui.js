@@ -215,18 +215,20 @@ async function libs() {
 }
 function mImport() {
   let body = '<label class="drop" id="drop" tabindex="0"><input type="file" id="fin-files" multiple accept=".pdf,.ofx,.zip,.json" style="display:none">' +
-    (M.busy ? 'Lendo ' + esc(M.busy) + '…' : '<b style="color:var(--ink)">Escolher arquivos</b> ou arraste aqui<br><span style="font-size:12px;color:var(--mut)">Faturas do cartão Nubank (PDF), extratos da conta Nubank (PDF ou OFX) e do BB (OFX). Pode ser .zip.</span>') + '</label>' +
+    (M.busy ? 'Lendo ' + esc(M.busy) + '…' : '<b style="color:var(--ink)">Escolher arquivos</b> ou arraste aqui<br><span style="font-size:12px;color:var(--mut)">Faturas do cartão Nubank e extratos da conta Nubank (PDF ou OFX), extratos do BB (OFX). Pode ser .zip.</span>') + '</label>' +
     '<span style="font-size:12px;color:var(--mut)">Os arquivos são lidos aqui no navegador; só os lançamentos vão para a sua conta.</span>';
   if (M.res) {
     const kinds = { fatura: 'Fatura do cartão', nuconta: 'Extrato Nubank', ofx: 'Extrato' };
     const docs = M.res.docs.slice().sort((a, b) => (dKey(a) < dKey(b) ? -1 : 1));
+    const cnt = (f) => docs.filter(f).length, nC = cnt(x => x.kind === 'fatura'), nN = cnt(x => x.kind === 'nuconta'), nB = cnt(x => x.kind === 'ofx' && x.bank === 'bb');
+    body += '<div style="font-size:13px;color:var(--soft)">' + [nC ? nC + ' fatura' + (nC > 1 ? 's' : '') + ' do cartão' : '', nN ? nN + ' extrato' + (nN > 1 ? 's' : '') + ' da conta Nubank' : '', nB ? nB + ' extrato' + (nB > 1 ? 's' : '') + ' do BB' : ''].filter(Boolean).join(' · ') + '</div>';
     body += '<div style="display:flex;flex-direction:column;gap:2px;max-height:300px;overflow-y:auto" class="num">' + docs.map(x => {
       const n = x.kind === 'fatura' ? x.tx.length : x.tx.filter(t => t.v < 0).length;
       const lab = x.kind === 'fatura' ? 'Fatura ' + ymLabK(x.key) : x.kind === 'nuconta' ? 'Conta Nubank · ' + ymLabK(x.ini.slice(0, 7)) : 'Conta ' + (x.bank === 'bb' ? 'BB' : 'Nubank') + ' · ' + ymLabK(x.end.slice(0, 7));
       return '<div class="row" style="padding:6px 0;border-top:1px solid #20263A"><span class="ell">' + (x.ok === false ? '<span style="color:#F87171">⚠ </span>' : '') + esc(lab) + '</span><span style="color:var(--mut);white-space:nowrap">' + n + ' lançamentos' + (x.kind === 'fatura' ? ' · ' + brl0(x.total) : '') + '</span></div>';
     }).join('') + '</div>' +
       (M.res.errs.length ? '<div style="color:#F87171;font-size:12.5px">' + M.res.errs.map(esc).join('<br>') + '</div>' : '') +
-      (M.res.docs.some(x => x.ok === false) ? '<span style="color:#FACC15;font-size:12.5px">⚠ A soma dos lançamentos não bateu com o total do documento. Os dados serão importados mesmo assim; vale conferir.</span>' : '');
+      M.res.docs.filter(x => x.ok === false && x.kind === 'fatura').map(x => '<span style="color:#FACC15;font-size:12.5px">⚠ Fatura ' + ymLabK(x.key) + ': a soma dos lançamentos difere do total em ' + brl(Math.abs(x.total - x.sum)) + ' (pode ser saldo da fatura anterior). Os lançamentos entram normalmente.</span>').join('');
   }
   if (M.done) body += '<div style="color:#4ADE80;font-size:13px">' + esc(M.done) + '</div>';
   if (M.rules && !M.done) body += '<div class="row" style="padding:6px 0;border-top:1px solid #20263A;font-size:13px"><span>Regras de classificação</span><span style="color:var(--mut)">' + Object.keys(M.rules.exact || {}).length + ' nomes · ' + (M.rules.rx || []).length + ' padrões</span></div>';
@@ -242,7 +244,11 @@ async function readImport(files) {
     const js = files.filter(f => /\.json$/i.test(f.name)), rest = files.filter(f => !/\.json$/i.test(f.name));
     for (const f of js) { try { const o = JSON.parse(await f.text()); if (o && o.kind === 'fin-rules') M.rules = o; else throw 0; } catch (e) { M.res = M.res || { docs: [], errs: [] }; M.res.errs.push(f.name + ': arquivo de regras inválido'); } }
     const L = rest.length ? await libs() : null, r = rest.length ? await FinImport.readFiles(rest, L) : { docs: [], errs: [] };
-    if (M && M.k === 'import') { const prev = M.res; M.res = prev ? { docs: prev.docs.concat(r.docs), errs: prev.errs.concat(r.errs) } : r; }
+    if (M && M.k === 'import') {
+      const prev = M.res || { docs: [], errs: [] }, by = new Map();
+      prev.docs.concat(r.docs).forEach(x => by.set(dKey(x), x));   // o mesmo período em dois arquivos (PDF e OFX, ou baixado duas vezes) entra uma vez só
+      M.res = { docs: [...by.values()], errs: prev.errs.concat(r.errs) };
+    }
   } catch (e) { if (M) M.res = { docs: (M.res || {}).docs || [], errs: ['Falha ao ler: ' + (e.message || e)] }; }
   if (M) { M.busy = null; renderModal(); }
 }
@@ -257,12 +263,12 @@ function applyImport(docs) {
     if (x.kind === 'fatura') { rm(t => t.src === 'card' && t.fat === x.key); x.tx.forEach(add); }
     else if (x.kind === 'nuconta') {
       const a = x.ini, b = x.fim; rm(t => t.src === 'nu' && t.d >= a && t.d <= b);
-      x.tx.forEach(t => { if (t.v < 0) add(t); if (/Aplicação|Resgate|RDB|CDB/i.test(t.type || '')) mv(t, 'nu', /RDB|CDB/i.test(t.type) ? 'CDB/RDB Nubank' : 'Nubank'); });
-      const k = a.slice(0, 7); pat.m[k] = pat.m[k] || {}; pat.m[k].nu = { ini: x.sum.ini, fim: x.sum.fim, rend: x.sum.rend, src: 'pdf' };
+      x.tx.forEach(t => { if (t.v < 0) add(t); if (/criptomoedas/i.test(t.type || '')) mv(t, 'cripto', 'Cripto Nubank'); else if (/Aplicação|Resgate|RDB|CDB/i.test(t.type || '')) mv(t, 'nu', /RDB|CDB/i.test(t.type) ? 'CDB/RDB Nubank' : 'Nubank'); });
+      const k = a.slice(0, 7); pat.m[k] = pat.m[k] || {}; if (x.sum.fim !== null) pat.m[k].nu = { ini: x.sum.ini, fim: x.sum.fim, rend: x.sum.rend, src: 'ext' };
     } else if (x.kind === 'ofx') {
       const k = x.end.slice(0, 7), s = x.bank; rm(t => t.src === s && t.d.slice(0, 7) === k);
       x.tx.forEach(t => { if (t.v < 0) add(t); if (s === 'bb' && /Rende F[aá]cil/i.test(t.desc || '')) mv(t, 'rf', 'BB Rende Fácil'); });
-      if (isFinite(x.bal)) { const kb = (x.balDate || x.end).slice(0, 7); pat.m[kb] = pat.m[kb] || {}; if (s === 'bb') pat.m[kb].bb = { fim: x.bal, src: 'ofx' }; else if (!pat.m[kb].nu || pat.m[kb].nu.src !== 'pdf') pat.m[kb].nu = { fim: x.bal, src: 'ofx' }; }
+      if (isFinite(x.bal)) { const kb = (x.balDate || x.end).slice(0, 7); pat.m[kb] = pat.m[kb] || {}; if (s === 'bb') pat.m[kb].bb = { fim: x.bal, src: 'ofx' }; else if (!pat.m[kb].nu || !pat.m[kb].nu.src) pat.m[kb].nu = { fim: x.bal, src: 'ofx' }; }
     }
   });
   touched.forEach(k => save(k, { items: tx[k].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0) }));

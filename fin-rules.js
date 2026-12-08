@@ -18,8 +18,8 @@
       extra: seed.extraSubs || []
     };
   }
-  const NOT_SPEND = /Pagamento de fatura|Aplicação|Resgate|RDB|CDB|Caixinha|Dinheiro guardado|Dinheiro resgatado|Rende F[aá]cil|Rendimento|Estorno de Pix|Devolução/i;
-  const COMPANY = /LTDA|S\/A|S\.A|S A$|EIRELI|\bME\b|EPP|\d{2}\.\d{3}\.\d{3}/i;
+  const NOT_SPEND = /Pagamento de fatura|Aplicação|Resgate|RDB|CDB|Caixinha|Dinheiro guardado|Dinheiro resgatado|Rende F[aá]cil|Rendimento|Estorno de Pix|Devolução|criptomoedas/i;
+  const COMPANY = /LTDA|\bS\/?A\b|S\.A|S A$|EIRELI|\bME\b|EPP|\d{2}\.\d{3}\.\d{3}|COMERCIO|SERVICOS|CREDITO|SEGUR|TECNOLOGIA|INSTITUTO|CLINICA|BANCO|PAGAMENTOS|HOTEIS/i;
   function display(est) { for (const [r, n] of RS.display) if (r.test(est)) return n; return est; }
   /* estabelecimento a partir do texto do lançamento (IOF e estornos herdam o nome da compra) */
   function merchant(t) {
@@ -35,13 +35,15 @@
     const est = merchant(t);
     const u = user && (user[est] || user[display(est)]);
     if (u) return u === 'x' ? null : { cat: u[0], sub: u[1] };
+    if (t.src !== 'card') {   // saque e tarifa valem pelo tipo, não pelo local (ex.: caixa 24h dentro de um shopping)
+      if (/Saque|Banco 24 ?Horas|TAA/i.test(t.type || '')) return { cat: 'Outros', sub: 'Saques em dinheiro' };
+      if (/Tarifa/i.test(t.type || '')) return { cat: 'Outros', sub: 'Tarifas bancárias' };
+    }
     const ex = RS.exact[est]; if (ex) return { cat: ex[0], sub: ex[1] };
     if (RS.redemix && RS.redemix.test(est)) return { cat: 'Alimentação', sub: 'Mercado' };
     if (RS.conv && RS.conv.test(est)) return { cat: 'Alimentação', sub: 'Conveniência' };
     for (const r of RS.rx) if (r[2].test(est)) return { cat: r[0], sub: r[1] };
     if (t.src !== 'card') {
-      if (/Saque|Banco 24 ?Horas|TAA/i.test(t.type || '')) return { cat: 'Outros', sub: 'Saques em dinheiro' };
-      if (/Tarifa/i.test(t.type || '')) return { cat: 'Outros', sub: 'Tarifas bancárias' };
       if (/Pix|Transfer/i.test(t.type || '') && !COMPANY.test(t.party || '') && /^[A-Za-zÀ-ú]+( [A-Za-zÀ-ú]+){1,6}$/.test(t.party || '')) return { cat: 'Outros', sub: 'Pagamentos a pessoas' };
     }
     if (/^Ajuste a crédito$|^IOF /.test(t.desc || '')) return { cat: 'Outros', sub: 'IOF e ajustes' };

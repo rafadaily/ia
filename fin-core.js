@@ -170,10 +170,10 @@ function month(y, m) {
 }
 /* meses com algum dado, para as médias e os anos */
 function yearsWithData() {
+  /* anos com pelo menos um mês completo (renda da Escala e despesas com cartão) */
   const ys = new Set();
   Object.keys(D.tx).forEach(k => ys.add(+k.slice(3, 7)));
-  Object.keys(D.esc).forEach(k => { if (/^m-\d{4}-\d{2}$/.test(k)) { const mo = D.esc[k]; if (mo && mo.real && Object.values(mo.real).some(v => typeof v === 'number')) ys.add(+k.slice(2, 6)); } });
-  return [...ys].filter(y => y >= 2023 && y <= now.getFullYear() + 1).sort();
+  return [...ys].filter(y => y >= 2023 && y <= now.getFullYear()).filter(y => { for (let m = 0; m < 12; m++) { const x = month(y, m); if (x.ativa !== null && x.desp !== null) return true; } return false; }).sort();
 }
 function yearAvg(y, upto) {
   const last = y === S.y ? S.m : 11, out = { ativa: 0, passiva: 0, desp: 0, n: 0, nd: 0, na: 0 };

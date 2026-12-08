@@ -119,6 +119,37 @@
     const bank = /brasil/i.test(org) || bankid === '001' || bankid === '1' ? 'bb' : /nu /i.test(org) || /nubank|nu pagamentos/i.test(text) || bankid === '0260' || bankid === '260' ? 'nu' : 'bb';
     const d8 = s => s ? s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8) : '';
     const tx = [], seen = {};
+    const items = text.split(/<STMTTRN>/i).slice(1).map(chunk => {
+      chunk = chunk.split(/<\/STMTTRN>/i)[0];
+      return { v: parseFloat(tag(chunk, 'TRNAMT').replace(',', '.')), d: d8(tag(chunk, 'DTPOSTED')), name: tag(chunk, 'NAME'), memo: tag(chunk, 'MEMO'), fitid: tag(chunk, 'FITID') };
+    }).filter(x => isFinite(x.v));
+    const balAmt = parseFloat((tag(text, 'BALAMT') || '').replace(',', '.'));
+    /* fatura do cartão Nubank em OFX: compras negativas, pagamento recebido positivo */
+    if (/<CCSTMTRS>|<CREDITCARDMSGSRSV1>/i.test(text)) {
+      const end = d8(tag(text, 'DTEND')); if (!end) return null;
+      const due = new Date(end + 'T12:00:00'); due.setDate(due.getDate() + 7);
+      const key = due.getFullYear() + '-' + pad(due.getMonth() + 1);
+      items.forEach(x => {
+        const desc = (x.memo || x.name).trim(); if (/^Pagamento recebido/i.test(desc)) return;
+        const v = Math.round(-x.v * 100) / 100, b = key + '|' + x.d + '|' + desc + '|' + v; seen[b] = (seen[b] || 0) + 1;
+        const pm = desc.match(/ - Parcela (\d+)\/(\d+)$/);
+        tx.push({ d: x.d, desc, v, id: 'c' + hash(b + '|' + seen[b]), src: 'card', fat: key, parc: pm ? pm[1] + '/' + pm[2] : '', est: desc.replace(/ - Parcela \d+\/\d+$/, '') });
+      });
+      const total = isFinite(balAmt) ? Math.round(-balAmt * 100) / 100 : null, sum = Math.round(tx.reduce((a, t) => a + t.v, 0) * 100) / 100;
+      return { kind: 'fatura', key, total, sum, ok: total === null || Math.abs(total - sum) < 0.05, tx, fmt: 'ofx' };
+    }
+    /* conta Nubank em OFX: mesmo formato do extrato em PDF (tipo · contraparte) */
+    if (bank === 'nu') {
+      items.forEach(x => {
+        const memo = x.memo || x.name, i = memo.indexOf(' - '), type = (i > 0 ? memo.slice(0, i) : memo).trim(), partyFull = i > 0 ? memo.slice(i + 3).trim() : '', party = cleanParty(partyFull);
+        const desc = party ? type + ' · ' + party : type, v = x.v, b = 'nu|' + x.d + '|' + desc + '|' + v; seen[b] = (seen[b] || 0) + 1;
+        tx.push({ d: x.d, type, party, partyFull, v, desc, est: party || type, id: 'n' + hash(b + '|' + seen[b]), src: 'nu' });
+      });
+      const rm = text.match(/<NAME>RENDIMENTO LIQUIDO<\/NAME>[\s\S]*?<VALUE>([^<\r\n]+)/i), rend = rm ? parseFloat(rm[1].replace(',', '.')) : 0;
+      const ent = tx.filter(t => t.v > 0).reduce((a, t) => a + t.v, 0), sai = -tx.filter(t => t.v < 0).reduce((a, t) => a + t.v, 0);
+      const fim = isFinite(balAmt) ? balAmt : null, r2 = n => Math.round(n * 100) / 100;
+      return { kind: 'nuconta', ini: d8(tag(text, 'DTSTART')), fim: d8(tag(text, 'DTEND')), sum: { ini: fim !== null ? r2(fim - ent + sai - rend) : null, rend: r2(rend), ent: r2(ent), sai: r2(sai), fim }, ok: fim !== null, tx, fmt: 'ofx' };
+    }
     text.split(/<STMTTRN>/i).slice(1).forEach(chunk => {
       chunk = chunk.split(/<\/STMTTRN>/i)[0];
       const v = parseFloat(tag(chunk, 'TRNAMT').replace(',', '.')); if (!isFinite(v)) return;
@@ -143,7 +174,7 @@
         if (low.endsWith('.zip')) {
           const zip = await libs.JSZip.loadAsync(await getBuf());
           for (const n of Object.keys(zip.files)) { const f = zip.files[n]; if (!f.dir) await handle(n, () => f.async('uint8array')); }
-        } else if (low.endsWith('.ofx')) {
+        } else if (/\.ofx(-\d+)?$/.test(low)) {
           const buf = await getBuf(); let text;
           try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('windows-1252').decode(buf); }
           const r = parseOFX(text); if (r) out.push(Object.assign(r, { file: name })); else errs.push(name + ': formato não reconhecido');
