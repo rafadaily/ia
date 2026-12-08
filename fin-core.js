@@ -207,6 +207,7 @@ async function flush() {
   S.status = failed.size ? 'error' : 'ok';
   S.err = failed.size ? [...failed.values()][0] : null;
   flushing = false; setStatus();
+  if (!failed.size && pending.size) { setTimeout(flush, 0); return; }   // o que chegou durante a gravação
   if (failed.size && !S.retry) { S.retry = setTimeout(() => { S.retry = null; flush(); }, 30000); }
 }
 function setCfg(fn) { const c = JSON.parse(JSON.stringify(D.cfg || {})); fn(c); save('cfg', c); }
