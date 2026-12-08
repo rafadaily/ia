@@ -470,7 +470,7 @@ function header() {
     '<div><div class="n">Rafael Alves</div><div class="s">Escala</div></div></div>' +
     '<div class="nav"><button class="ib" data-act="prev" aria-label="Anterior">‹</button><h1>' + title + '</h1><button class="ib" data-act="next" aria-label="Próximo">›</button><button class="btn" data-act="today">Hoje</button></div>' +
     '<div class="acts"><div class="seg" role="tablist">' + [['mes','Mês'],['lista','Lista'],['ano','Ano']].map(([v,n]) => '<button data-act="view" data-v="' + v + '" class="' + (S.view === v ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
-    '<button class="btn" data-act="more">Valores padrão</button>' +
+    '<a class="btn" href="financas.html" style="color:inherit;text-decoration:none">Finanças</a><button class="btn" data-act="more">Valores padrão</button>' +
     '<button class="btn pri" data-act="new">+ Novo turno</button><button class="btn" data-act="logout" title="Sair da conta" aria-label="Sair da conta">Sair</button></div>' +
     '<div style="flex-basis:100%;display:flex;justify-content:flex-end;margin-top:-8px"><span id="st" class="status ' + c + '">' + esc(t) + '</span></div>' +
     '</header>';
