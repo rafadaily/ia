@@ -214,7 +214,7 @@ async function libs() {
   return { pdfjs: window.pdfjsLib, JSZip: window.JSZip };
 }
 function mImport() {
-  let body = '<label class="drop" id="drop" tabindex="0"><input type="file" id="fin-files" multiple accept=".pdf,.ofx,.zip,.json,.gz" style="display:none">' +
+  let body = '<label class="drop" id="drop" tabindex="0"><input type="file" id="fin-files" multiple style="display:none">' +
     (M.busy ? 'Lendo ' + esc(M.busy) + '…' : '<b style="color:var(--ink)">Escolher arquivos</b> ou arraste aqui<br><span style="font-size:12px;color:var(--mut)">Faturas do cartão Nubank e extratos da conta Nubank (PDF ou OFX), extratos do BB (OFX). Pode ser .zip.</span>') + '</label>' +
     '<span style="font-size:12px;color:var(--mut)">Os arquivos são lidos aqui no navegador; só os lançamentos vão para a sua conta.</span>';
   if (M.res) {
@@ -250,11 +250,12 @@ const ymLabK = k => MS[+k.slice(5, 7) - 1] + '/' + k.slice(0, 4);
 async function readImport(files) {
   M.busy = files.length + ' arquivo' + (files.length > 1 ? 's' : ''); M.done = null; renderModal();
   try {
-    const isJ = f => /\.json(\.gz)?$/i.test(f.name), js = files.filter(isJ), rest = files.filter(f => !isJ(f));
+    const isJ = f => /\.(json|gz)$/i.test(f.name) || /json|gzip/i.test(f.type || ''), js = files.filter(isJ), rest = files.filter(f => !isJ(f));
     const packDocs = [];
     for (const f of js) {
       try {
-        const txt = /\.gz$/i.test(f.name) ? await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text() : await f.text();
+        const buf = new Uint8Array(await f.arrayBuffer()), gz = buf[0] === 0x1f && buf[1] === 0x8b;   // pelo conteúdo: alguns navegadores já descompactam e mantêm o nome .gz
+        const txt = gz ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(buf);
         const o = JSON.parse(txt);
         if (o && o.kind === 'fin-rules') M.rules = o;
         else if (o && o.kind === 'fin-pack') { if (o.rules) M.rules = o.rules; packDocs.push(...unpack(o)); }
