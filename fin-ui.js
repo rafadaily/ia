@@ -405,18 +405,30 @@ function pickStartMonth() {
   for (let k = 0; k >= -6; k--) { const [y, m] = ymAdd(now.getFullYear(), now.getMonth(), k), x = month(y, m); if (x.ativa !== null && x.desp !== null) { S.y = y; S.m = m; return; } }
 }
 let rTimer = null;
-const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; if (D.escOk && D.finOk) { pickStartMonth(); S.status = S.status === 'loading' ? 'ok' : S.status; } render(); }, 30); };
+const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; if (D.escOk && D.finOk) { pickStartMonth(); S.status = S.status === 'loading' || S.status === 'slow' ? 'ok' : S.status; } render(); }, 30); };
 (() => {
   if (typeof firebase === 'undefined') { $('app').innerHTML = '<div class="wrap"><div class="card">Não foi possível carregar o Firebase. Verifique a conexão.</div></div>'; return; }
   firebase.initializeApp(FIREBASE_CONFIG);
   fdb = firebase.firestore();
   try { fdb.settings({ ignoreUndefinedProperties: true }); } catch (e) {}
   try { fdb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+
+  // Troca entre Escala e Finanças: libera o banco local antes de sair (no iPhone, a página anterior
+  // podia continuar presa ao banco e a nova abria em branco) e recarrega se o navegador voltar de cache.
+  const leave = href => { Promise.race([fdb.terminate().catch(() => {}), new Promise(r => setTimeout(r, 800))]).then(() => location.assign(href)); };
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (a.origin !== location.origin || a.pathname === location.pathname) return;
+    e.preventDefault(); leave(a.href);
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   let un = [];
   firebase.auth().onAuthStateChanged(u => {
     un.forEach(f => f()); un = [];
     if (!u) { E = F = null; loginScreen(); return; }
     S.status = 'loading'; render();
+    setTimeout(() => { if (S.status === 'loading') { S.status = 'slow'; setStatus(); } }, 10000);
     const base = fdb.collection('users').doc(u.uid);
     E = base.collection('data');
     let lastE = null;

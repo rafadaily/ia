@@ -477,7 +477,7 @@ function render() {
   let body;
   try { body = tab(); } catch (e) { console.error(e); body = '<div class="card" style="color:#F87171">Erro ao montar a tela: ' + esc(e.message) + '</div>'; }
   const empty = !Object.keys(D.tx).length && !Object.keys(PATM()).length;
-  $('app').innerHTML = '<div class="wrap">' + header() + (empty && S.status !== 'loading' ? '<section class="card" style="border-color:#5E4E12"><b>Nenhum extrato importado ainda.</b><span style="color:var(--soft);font-size:13px">Use <b>Importar extrato</b> para carregar as faturas do cartão (PDF) e os extratos das contas (PDF ou OFX, também dentro de .zip). Os arquivos são lidos no seu navegador e os dados ficam só na sua conta.</span></section>' : '') + body + '</div>';
+  $('app').innerHTML = '<div class="wrap">' + header() + (empty && S.status !== 'loading' && S.status !== 'slow' ? '<section class="card" style="border-color:#5E4E12"><b>Nenhum extrato importado ainda.</b><span style="color:var(--soft);font-size:13px">Use <b>Importar extrato</b> para carregar as faturas do cartão (PDF) e os extratos das contas (PDF ou OFX, também dentro de .zip). Os arquivos são lidos no seu navegador e os dados ficam só na sua conta.</span></section>' : '') + body + '</div>';
   setStatus();
 }
 document.addEventListener('focusout', () => { if (renderLater) setTimeout(() => { if (renderLater) render(); }, 0); });

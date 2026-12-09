@@ -1065,6 +1065,17 @@ function loginScreen(msg) {
   const fdb = firebase.firestore();
   try { fdb.settings({ ignoreUndefinedProperties: true }); } catch (e) {}
   try { fdb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+
+  // Troca entre Escala e Finanças: libera o banco local antes de sair (no iPhone, a página anterior
+  // podia continuar presa ao banco e a nova abria em branco) e recarrega se o navegador voltar de cache.
+  const leave = href => { Promise.race([fdb.terminate().catch(() => {}), new Promise(r => setTimeout(r, 800))]).then(() => location.assign(href)); };
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (a.origin !== location.origin || a.pathname === location.pathname) return;
+    e.preventDefault(); leave(a.href);
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   let unsub = null;
   firebase.auth().onAuthStateChanged(u => {
     if (unsub) { unsub(); unsub = null; }

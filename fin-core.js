@@ -214,7 +214,7 @@ function setCfg(fn) { const c = JSON.parse(JSON.stringify(D.cfg || {})); fn(c); 
 function setStatus() {
   const el = document.getElementById('st'); if (!el) return;
   const e = S.err, code = e && e.code;
-  el.textContent = S.status === 'error' ? (code === 'permission-denied' ? 'Sem permissão para salvar na sua conta' : code === 'unavailable' ? 'Sem conexão: tentando salvar de novo' : 'Erro ao salvar: ' + ((e && (e.message || code)) || 'desconhecido').slice(0, 120)) : S.status === 'local' ? 'Sem sincronização' : pending.size ? 'Salvando…' : '';
+  el.textContent = S.status === 'error' ? (code === 'permission-denied' ? 'Sem permissão para salvar na sua conta' : code === 'unavailable' ? 'Sem conexão: tentando salvar de novo' : 'Erro ao salvar: ' + ((e && (e.message || code)) || 'desconhecido').slice(0, 120)) : S.status === 'slow' ? 'Demorando para carregar: se não abrir, recarregue a página' : S.status === 'local' ? 'Sem sincronização' : pending.size ? 'Salvando…' : '';
 }
 
 /* CDI do mês (Banco Central, série 4391 — CDI acumulado no mês, % a.m.) */
