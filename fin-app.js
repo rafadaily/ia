@@ -447,7 +447,7 @@ function tabMetas() {
   /* barra da meta: cheia = meta; acima dela, o excesso volta a cobrir a barra a partir da esquerda
      (branco + amarelo até 1,25×, branco + vermelho até 2×, vermelho + vermelho escuro até 3×; acima de 3×, ponta extra) */
   const lapBar = (v, m) => {
-    const seg = (w, c) => '<i style="position:absolute;left:0;top:0;bottom:0;border-radius:3px;width:' + Math.max(0, Math.min(100, w)).toFixed(1) + '%;background:' + c + '"></i>';
+    const seg = (w, c) => '<i style="position:absolute;left:0;top:0;bottom:0;border-radius:3px;width:' + Math.max(0, Math.min(100, w)).toFixed(1) + '%;background:' + c + (c === TBS[3] ? ';box-shadow:inset 0 0 0 1px #FFC9C9' : '') + '"></i>';
     const track = inner => '<div style="position:relative;height:5px;margin-right:12px;border-radius:3px;background:rgba(255,255,255,.12)">' + inner + '</div>';
     if (!m) return track(seg(v / 1500 * 100, 'rgba(255,255,255,.7)'));
     const q = v / m;
@@ -455,7 +455,7 @@ function tabMetas() {
     if (q <= 1.25) return track(seg(100, '#FFFFFF') + seg((q - 1) * 100, TBS[1]));
     if (q <= 2) return track(seg(100, '#FFFFFF') + seg((q - 1) * 100, TBS[2]));
     if (q <= 3) return track(seg(100, TBS[2]) + seg((q - 2) * 100, TBS[3]));
-    return track(seg(100, TBS[3]) + '<i title="Mais de 3 vezes a meta" style="position:absolute;left:calc(100% - 3px);top:-1.5px;bottom:-1.5px;width:12px;border-radius:0 4px 4px 0;background:' + TBS[3] + '"></i>');
+    return track(seg(100, TBS[3]) + '<i title="Mais de 3 vezes a meta" style="position:absolute;left:calc(100% - 3px);top:-1.5px;bottom:-1.5px;width:12px;border-radius:0 4px 4px 0;background:' + TBS[3] + ';box-shadow:inset 0 0 0 1px #FFC9C9;clip-path:inset(-2px -2px -2px 2px)"></i>');
   };
   const top5 = sup.length ? '<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)"><span style="font-size:12px;opacity:.85">3 maiores supérfluos · toque no nome para ajustar a meta</span>' + sup.map(([s, v]) => {
     const m = sm[s], k = subTier(v, m);
