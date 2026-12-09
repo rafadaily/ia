@@ -436,9 +436,9 @@ function goalCard(id, title, x, extra) {
     (G ? '<div style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;margin-top:4px">' + ranges(id, G).map((r, i) => '<div class="row"><span style="display:flex;align-items:center;gap:8px">' + dot(TB[i], i === 3 ? 'outline:1px solid #FFC9C9' : '') + TN[i] + '</span><span>' + r + '</span></div>').join('') + '</div>' : '<div style="font-size:12.5px;opacity:.85">Sem meta definida para este mês.</div>') +
     (extra || '') + '</section>';
 }
-/* meta de subcategoria: verde até a meta, amarelo até 1,25×, vermelho acima */
+/* meta de subcategoria: verde até a meta, amarelo até 1,25×, vermelho até 2×, vermelho escuro acima */
 const DELIV = 'Delivery (iFood)';
-const subTier = (v, m) => !m || v === null || v === undefined ? null : v <= m ? 0 : v <= m * 1.25 ? 1 : 2;
+const subTier = (v, m) => !m || v === null || v === undefined ? null : v <= m ? 0 : v <= m * 1.25 ? 1 : v <= m * 2 ? 2 : 3;
 function tabMetas() {
   const x = month(S.y, S.m);
   /* 3 maiores supérfluos; a meta de cada um é ajustada ao tocar no nome */
@@ -446,7 +446,7 @@ function tabMetas() {
   const TXT = ['#4ADE80', '#FACC15', '#FCA5A5', '#FFFFFF'], TBS = ['#22C55E', '#EAB308', '#EF4444', '#B91C1C'];
   const top5 = sup.length ? '<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)"><span style="font-size:12px;opacity:.85">3 maiores supérfluos · toque no nome para ajustar a meta</span>' + sup.map(([s, v]) => {
     const m = sm[s], k = subTier(v, m);
-    const vst = k === null ? 'color:#FFFFFF' : 'color:' + TXT[k], bar = k === null ? 'width:' + Math.min(100, v / 1500 * 100).toFixed(1) + '%;background:#FFFFFF;opacity:.7' : 'width:' + Math.min(100, v / (m * 1.5) * 100).toFixed(1) + '%;background:' + TBS[k];
+    const vst = k === null ? 'color:#FFFFFF' : 'color:' + TXT[k], bar = k === null ? 'width:' + Math.min(100, v / 1500 * 100).toFixed(1) + '%;background:#FFFFFF;opacity:.7' : 'width:' + Math.min(100, v / (m * 2.5) * 100).toFixed(1) + '%;background:' + TBS[k];
     return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row" style="font-size:12.5px;align-items:center"><button data-act="submeta" data-v="' + esc(s) + '" title="Ajustar a meta de ' + esc(s) + '" style="display:flex;align-items:center;gap:8px;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left"><span style="flex:none;display:flex">' + dot(k === null ? '#FFFFFF' : TBS[k], 'width:8px;height:8px') + '</span><span class="ell" style="text-decoration:underline dotted rgba(255,255,255,.45);text-underline-offset:3px">' + esc(s) + '</span></button><span style="display:flex;align-items:center;gap:6px;white-space:nowrap"><b style="' + vst + '">' + brl0(v) + '</b><span style="opacity:.75">' + (m ? '/ ' + brl0(m) : '') + '</span></span></div>' +
       '<div style="height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden"><i style="display:block;height:100%;' + bar + '"></i></div></div>';
   }).join('') + '</div>' : '';
