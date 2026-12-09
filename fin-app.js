@@ -103,7 +103,7 @@ function tabGeral() {
     if (v === null) return '<div style="display:flex;flex-direction:column;gap:6px"><div class="row"><span style="color:var(--soft)">' + nm + '</span><span class="pill" style="background:#242B38;color:#B4BCCB">Sem dados</span></div><div class="row"><b style="font-size:18px;font-family:var(--dis)">—</b><span class="l">sem dados no mês</span></div></div>';
     return '<div style="display:flex;flex-direction:column;gap:6px"><div class="row"><span style="color:var(--soft)">' + nm + '</span>' + pill(t) + '</div>' +
       '<div class="row"><b style="font-size:18px;font-family:var(--dis)">' + brl0(v) + '</b><span style="color:var(--mut);font-size:12px">' + (G ? goalLine(id, v, G, true) : '') + '</span></div>' +
-      (G ? (id === 'superfluos' ? lapBar(v, G.v[0], 10, '#1A2030') : '<div class="bar" style="margin-right:14px"><i style="width:' + goalW(v, G).toFixed(1) + '%;background:' + TB[t] + '"></i></div>') : '') + '</div>';
+      (G ? (id === 'superfluos' ? tierBar(v, G, t, 10, '#1A2030') : '<div class="bar" style="margin-right:14px"><i style="width:' + goalW(v, G).toFixed(1) + '%;background:' + TB[t] + '"></i></div>') : '') + '</div>';
   }).join('');
   /* renda × despesas */
   const view = U.gv || 'm', per = periods(view);
@@ -436,7 +436,7 @@ function goalCard(id, title, x, extra) {
   const st = t === null || v === null ? 'background:var(--s2);border:1px solid #20263A;color:var(--ink)' : TCARD[t];
   return '<section class="goal" style="' + st + '"><div class="row"><span style="font-size:13px">' + title + '</span>' + (v === null ? '<span class="pill" style="background:#242B38;color:#B4BCCB">Sem dados</span>' : pill(G ? t : null, true)) + '</div>' +
     '<div class="big">' + (v !== null ? brl0(v) : '—') + '</div>' +
-    (G && v !== null ? '<div style="font-size:13px">' + goalLine(id, v, G) + '</div>' + (id === 'superfluos' ? lapBar(v, G.v[0], 10) : '<div class="gbar"><i style="width:' + goalW(v, G).toFixed(1) + '%;background:' + TB[t] + '"></i></div>') : '') +
+    (G && v !== null ? '<div style="font-size:13px">' + goalLine(id, v, G) + '</div>' + (id === 'superfluos' ? tierBar(v, G, t, 10) : '<div class="gbar"><i style="width:' + goalW(v, G).toFixed(1) + '%;background:' + TB[t] + '"></i></div>') : '') +
     (G ? '<div style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;margin-top:4px">' + ranges(id, G).map((r, i) => '<div class="row"><span style="display:flex;align-items:center;gap:8px">' + dot(TB[i], i === 3 ? 'outline:1px solid #FFC9C9' : '') + TN[i] + '</span><span>' + r + '</span></div>').join('') + '</div>' : '<div style="font-size:12.5px;opacity:.85">Sem meta definida para este mês.</div>') +
     (extra || '') + '</section>';
 }
@@ -455,6 +455,13 @@ function lapBar(v, m, h, bg) {
   if (q <= 2) return track(seg(100, '#FFFFFF') + seg((q - 1) * 100, TBS[2]));
   if (q <= 3) return track(seg(100, TBS[2]) + seg((q - 2) * 100, TBS[3]));
   return track(seg(100, TBS[3]) + '<i title="Mais de 3 vezes a meta" style="position:absolute;left:calc(100% - ' + r + 'px);top:-1.5px;bottom:-1.5px;width:' + ext + 'px;border-radius:0 ' + (r + 1.5) + 'px ' + (r + 1.5) + 'px 0;background:' + TBS[3] + ';box-shadow:inset 0 0 0 1px #FFC9C9;clip-path:inset(-2px -2px -2px ' + r + 'px)"></i>');
+}
+/* barra da meta de supérfluos pelas faixas: cheia = meta; verde até a meta; amarelo, vermelho ou vermelho escuro (com ponta extra) cheios conforme a faixa */
+function tierBar(v, G, t, h, bg) {
+  const m = G.v[0];
+  if (t === 0 || t === null) return lapBar(v, m, h, bg);
+  if (t === 3) return lapBar(m * 4, m, h, bg);
+  return lapBar(0, m, h, bg).replace('</div>', '<i style="position:absolute;left:0;top:0;bottom:0;border-radius:' + h / 2 + 'px;width:100%;background:' + TBS[t] + '"></i></div>');
 }
 /* meta de subcategoria: verde até a meta, amarelo até 1,25×, vermelho até 2×, vermelho escuro acima */
 const DELIV = 'Delivery (iFood)';
