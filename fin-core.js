@@ -155,6 +155,7 @@ function patMonth(y, m) {
   const base = wr.reduce((a, x) => a + (x.ini > 0 ? x.ini : 0), 0);
   return { acc, total, rend, pct: rend !== null && base > 0 ? rend / base * 100 : null, exact: jn === k, asOf: acc.map(x => x.asOf).sort()[0] };
 }
+const IR_CDI = 0.15;   // CDI comparado já líquido de IR (alíquota de 15%, aplicações com mais de 2 anos)
 const cdiOf = (y, m) => { const v = (cfg().cdi || {})[ymk(y, m)]; return isFinite(v) ? v : null; };
 
 /* ---------- resumo de um mês ---------- */
@@ -165,8 +166,8 @@ function month(y, m) {
   const bal = ativa !== null && d.has ? ativa - d.T : null;
   const poup = bal !== null ? bal + (passiva || 0) : null;
   const hora = ativa !== null && e.hWork > 0 ? ativa / e.hWork : null;
-  const cdi = cdiOf(y, m);
-  return { y, m, e, d, p, ativa, passiva, total: ativa !== null ? ativa + (passiva || 0) : null, desp: d.has ? d.T : null, bal, poup, hora, cdi, pctCdi: p && p.pct !== null && cdi ? p.pct / cdi * 100 : null };
+  const cdi = cdiOf(y, m), cdiLiq = cdi !== null ? cdi * (1 - IR_CDI) : null;
+  return { y, m, e, d, p, ativa, passiva, total: ativa !== null ? ativa + (passiva || 0) : null, desp: d.has ? d.T : null, bal, poup, hora, cdi, cdiLiq, pctCdi: p && p.pct !== null && cdiLiq ? p.pct / cdiLiq * 100 : null };
 }
 /* meses com algum dado, para as médias e os anos */
 function yearsWithData() {

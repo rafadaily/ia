@@ -164,7 +164,7 @@ function donut(src, D1, D2) {
 /* ---------- aba Renda ---------- */
 function tabRenda() {
   const x = month(S.y, S.m), A = yearAvg(S.y), tR = tierOf('renda', S.y, S.m, x.ativa), tH = tierOf('hora', S.y, S.m, x.hora);
-  const p = x.p, cdi = x.cdi;
+  const p = x.p, cdi = x.cdiLiq;
   const pasSub = x.passiva !== null ? (p.pct !== null ? pc(p.pct, 2) + ' no mês' : '') + (x.pctCdi !== null ? ' · ' + Math.round(x.pctCdi) + '% do CDI' : '') : 'sem extrato do mês';
   let h = toolRow(faixasBtn('hora')) + '<section class="k4 num" aria-label="Indicadores de renda">' +
     kpi('Renda total', x.total !== null ? brl0(x.total) : '—', 'ativa + passiva') +
@@ -184,7 +184,7 @@ function tabRenda() {
   const acc = p ? p.acc.filter(a => a.rend !== null) : [];
   h += '<section class="card" style="flex:1 1 340px"><h2 class="h2">Renda passiva</h2>' +
     '<div class="row num"><b style="font-family:var(--dis);font-size:26px;color:' + PASS_C + '">' + (x.passiva !== null ? brl0(x.passiva) : '—') + '</b><span style="color:var(--soft);white-space:nowrap">' + (p && p.pct !== null ? pc(p.pct, 2) + ' a.m.' : '') + '</span></div>' +
-    '<div style="display:flex;flex-direction:column;gap:6px" class="num"><div class="row"><span style="color:var(--soft)">Sua carteira</span><b>' + (p && p.pct !== null ? pc(p.pct, 2) : '—') + '</b></div><div class="row"><span style="color:var(--soft)">CDI no mês</span><span>' + (cdi !== null ? pc(cdi, 2) : '—') + '</span></div>' +
+    '<div style="display:flex;flex-direction:column;gap:6px" class="num"><div class="row"><span style="color:var(--soft)">Sua carteira</span><b>' + (p && p.pct !== null ? pc(p.pct, 2) : '—') + '</b></div><div class="row"><span style="color:var(--soft)">CDI líquido de IR no mês</span><span>' + (cdi !== null ? pc(cdi, 2) : '—') + '</span></div>' +
     '<div class="row" style="border-top:1px solid #20263A;padding-top:8px"><span style="color:var(--soft)">Rendimento relativo</span><b>' + (x.pctCdi !== null ? Math.round(x.pctCdi) + '% do CDI' : '—') + '</b></div></div>' +
     (acc.length ? '<table class="num"><thead><tr><th style="width:46%">Aplicação</th><th>Rendeu</th><th>% a.m.</th></tr></thead><tbody>' + acc.map(a => '<tr><td class="ell">' + esc(a.nm) + '</td><td>' + brl0(a.rend) + '</td><td>' + (a.pct !== null ? pc(a.pct, 2) : '—') + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">Importe o extrato da conta Nubank do mês para ver os rendimentos.</div>') +
     '<span class="l">rendimento líquido de IR, como no extrato</span></section></div>';
@@ -343,14 +343,14 @@ function tabBalanco() {
   /* patrimônio */
   let pat = '<div class="empty">Importe os extratos das contas para ver o patrimônio.</div>', ptot = '';
   if (p) {
-    const prev = patMonth(...ymAdd(S.y, S.m, -1)), dm = p.exact && prev && prev.exact ? p.total - prev.total : null, cdi = x.cdi;
+    const prev = patMonth(...ymAdd(S.y, S.m, -1)), dm = p.exact && prev && prev.exact ? p.total - prev.total : null, cdi = x.cdiLiq;
     ptot = '<b style="font-family:var(--dis);font-size:22px">' + brl0(p.total) + '</b>' + (dm !== null ? '<span style="color:' + (dm >= 0 ? '#A8F0C8' : '#FF8A80') + ';font-size:12.5px;white-space:nowrap">' + signed(dm) + ' no mês</span>' : '');
     const rc = a => { if (a.pct === null || !cdi) return ''; const r = a.pct / cdi; return 'color:' + (r >= 1 ? '#4ADE80' : r >= .8 ? '#FACC15' : '#F87171') + ';font-weight:600'; };
     const mv = Object.values(PATMV()).filter(v => v.d <= ymk(S.y, S.m) + '-31' && Math.abs(v.v) >= 100).sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 3);
     pat = '<div class="bar" style="height:14px;gap:2px;background:transparent">' + p.acc.map(a => '<i style="width:' + (a.fim / p.total * 100).toFixed(2) + '%;background:' + a.c + ';border-radius:4px"></i>').join('') + '</div>' +
       '<div style="overflow-x:auto"><table class="num" style="min-width:700px"><thead><tr><th style="width:26%">Conta ou investimento</th><th style="text-align:left">Tipo</th><th>Saldo</th><th>%</th><th>Rendeu</th><th>% no mês</th><th>Liquidez</th></tr></thead><tbody>' +
       p.acc.map(a => '<tr><td class="ell">' + dot(a.c, 'margin-right:8px') + esc(a.nm) + '</td><td style="text-align:left;color:var(--soft)" class="ell">' + esc(a.tipo) + '</td><td' + (a.asOf !== ymk(S.y, S.m) || a.est ? ' title="' + (a.est ? 'estimado pelas aplicações e resgates do extrato do BB' : 'último saldo informado: ' + ymLab(+a.asOf.slice(0, 4), +a.asOf.slice(5) - 1)) + '"' : '') + '>' + brl0(a.fim) + (a.asOf !== ymk(S.y, S.m) || a.est ? '<span style="color:var(--mut)">*</span>' : '') + '</td><td>' + pc(a.fim / p.total * 100) + '</td><td style="' + (a.rend === null ? 'color:var(--mut)' : '') + '">' + (a.rend !== null ? brl0(a.rend) : '—') + '</td><td style="' + (a.pct === null ? 'color:var(--mut)' : rc(a)) + '">' + (a.pct !== null ? pc(a.pct, 2) : '—') + '</td><td style="color:var(--soft)">' + esc(a.liq) + '</td></tr>').join('') + '</tbody></table></div>' +
-      '<div class="legend num"><span style="color:var(--mut)">CDI no mês: ' + (cdi !== null ? pc(cdi, 2) : '—') + '</span><span>' + dot('#4ADE80') + 'acima do CDI</span><span>' + dot('#FACC15') + '0,8 a 1× o CDI</span><span>' + dot('#F87171') + 'abaixo de 0,8× o CDI</span>' + (p.acc.some(a => a.asOf !== ymk(S.y, S.m) || a.est) ? '<span style="color:var(--mut)">* último saldo conhecido ou estimado</span>' : '') + '</div>' +
+      '<div class="legend num"><span style="color:var(--mut)">CDI líquido de IR (15%) no mês: ' + (cdi !== null ? pc(cdi, 2) : '—') + '</span><span>' + dot('#4ADE80') + 'acima do CDI</span><span>' + dot('#FACC15') + '0,8 a 1× o CDI</span><span>' + dot('#F87171') + 'abaixo de 0,8× o CDI</span>' + (p.acc.some(a => a.asOf !== ymk(S.y, S.m) || a.est) ? '<span style="color:var(--mut)">* último saldo conhecido ou estimado</span>' : '') + '</div>' +
       (mv.length ? '<div style="display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.5px;color:var(--soft)" class="num"><span>Últimos movimentos:</span>' + mv.map(v => '<span>' + v.d.slice(8) + '/' + v.d.slice(5, 7) + ' ' + (v.v >= 0 ? 'aporte' : 'resgate') + ' ' + esc(v.nm) + ' <b style="color:' + (v.v >= 0 ? '#A8F0C8' : '#FF8A80') + '">' + signed(v.v) + '</b></span>').join('') + '</div>' : '');
   }
   h += '<div class="flex"><div style="flex:1 1 460px;display:flex;flex-direction:column;gap:20px"><section class="card"><h2 class="h2">Da renda ao valor poupado</h2>' + wf + '</section>' + cmp + '</div>' +
@@ -401,14 +401,29 @@ function alvoOf(id) {
   const dd = avgMonths(S.y, z => z.desp) || avgMonths(S.y - 1, z => z.desp);
   return dd ? Math.round(dd * 12 * 25 / 100000) * 100000 : 0;
 }
-function estimate(tot, alvo, aporte) {
-  if (!alvo || tot === null) return '—';
-  if (tot >= alvo) return 'já atingida';
+function estMonths(tot, alvo, aporte) {
   const ps = []; for (let k = -11; k <= 0; k++) { const q = patMonth(...ymAdd(S.y, S.m, k)); if (q && q.pct !== null) ps.push(q.pct); }
   const r = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length / 100 : 0.008;
   let P = tot, n = 0; while (P < alvo && n < 600) { P = P * (1 + r) + (aporte || 0); n++; }
+  return { n, r };
+}
+function estimate(tot, alvo, aporte) {
+  if (!alvo || tot === null) return '—';
+  if (tot >= alvo) return 'já atingida';
+  const { n } = estMonths(tot, alvo, aporte);
   if (n >= 600) return 'acima de 50 anos';
   const [y, m] = ymAdd(S.y, S.m, n); return MS[m] + '/' + y;
+}
+/* previsão em texto, abaixo das barras da aba Metas */
+function forecast(tot, alvo, aporte) {
+  if (!alvo || tot === null) return 'Previsão indisponível: falta o saldo do mês.';
+  if (tot >= alvo) return 'Meta já alcançada.';
+  const { n, r } = estMonths(tot, alvo, aporte);
+  const base = 'aporte médio de ' + (aporte ? brl0(aporte) : 'R$ 0') + '/mês e rendimento de ' + pc(r * 100, 2) + ' a.m.';
+  if (n >= 600) return 'No ritmo atual (' + base + '), levaria mais de 50 anos.';
+  const [y, m] = ymAdd(S.y, S.m, n), a = Math.floor(n / 12), mm = n % 12;
+  const prazo = [a ? a + (a > 1 ? ' anos' : ' ano') : '', mm ? mm + (mm > 1 ? ' meses' : ' mês') : ''].filter(Boolean).join(' e ');
+  return 'No ritmo atual, alcançada em <b style="color:var(--ink)">' + MS[m] + '/' + y + '</b> (daqui a ' + prazo + '), com ' + base;
 }
 
 /* ---------- aba Metas ---------- */
@@ -423,13 +438,13 @@ function goalCard(id, title, x, extra) {
 }
 function tabMetas() {
   const x = month(S.y, S.m);
-  /* 5 maiores supérfluos com submetas */
-  const sm = cfg().submetas || {}, sup = Object.entries(x.d.sub).filter(([s]) => groupOf(s) === 'S').sort((a, b) => b[1] - a[1]).slice(0, 5);
+  /* 3 maiores supérfluos; a meta de cada um é ajustada ao tocar no nome */
+  const sm = cfg().submetas || {}, sup = Object.entries(x.d.sub).filter(([s]) => groupOf(s) === 'S').sort((a, b) => b[1] - a[1]).slice(0, 3);
   const TXT = ['#4ADE80', '#FACC15', '#FCA5A5', '#FFFFFF'], TBS = ['#22C55E', '#EAB308', '#EF4444', '#B91C1C'];
-  const top5 = sup.length ? '<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)"><span style="font-size:12px;opacity:.85">5 maiores supérfluos</span>' + sup.map(([s, v]) => {
+  const top5 = sup.length ? '<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)"><span style="font-size:12px;opacity:.85">3 maiores supérfluos · toque no nome para ajustar a meta</span>' + sup.map(([s, v]) => {
     const m = sm[s], q = m ? v / m : null, k = q === null ? null : q <= 1 ? 0 : q <= 1.25 ? 1 : q <= 1.5 ? 2 : 3;
     const vst = k === null ? 'color:#FFFFFF' : 'color:' + TXT[k], bar = k === null ? 'width:' + Math.min(100, v / 1500 * 100).toFixed(1) + '%;background:#FFFFFF;opacity:.7' : 'width:' + Math.min(100, v / (m * 1.5) * 100).toFixed(1) + '%;background:' + TBS[k];
-    return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row" style="font-size:12.5px;align-items:center"><span style="display:flex;align-items:center;gap:8px" class="ell">' + dot(k === null ? '#FFFFFF' : TBS[k], 'width:8px;height:8px') + esc(s) + '</span><span style="display:flex;align-items:center;gap:6px;white-space:nowrap"><b style="' + vst + '">' + brl0(v) + '</b><span style="opacity:.75">/</span><input inputmode="numeric" data-in="submeta" data-v="' + esc(s) + '" value="' + (m ? 'R$ ' + m.toLocaleString('pt-BR') : '') + '" placeholder="meta" aria-label="Meta de ' + esc(s) + '" style="width:88px;height:28px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit;font-size:12.5px;padding:0 8px;text-align:right"></span></div>' +
+    return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row" style="font-size:12.5px;align-items:center"><button data-act="submeta" data-v="' + esc(s) + '" title="Ajustar a meta de ' + esc(s) + '" style="display:flex;align-items:center;gap:8px;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left"><span style="flex:none;display:flex">' + dot(k === null ? '#FFFFFF' : TBS[k], 'width:8px;height:8px') + '</span><span class="ell" style="text-decoration:underline dotted rgba(255,255,255,.45);text-underline-offset:3px">' + esc(s) + '</span></button><span style="display:flex;align-items:center;gap:6px;white-space:nowrap"><b style="' + vst + '">' + brl0(v) + '</b><span style="opacity:.75">' + (m ? '/ ' + brl0(m) : 'sem meta') + '</span></span></div>' +
       '<div style="height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden"><i style="display:block;height:100%;' + bar + '"></i></div></div>';
   }).join('') + '</div>' : '';
   let h = toolRow(faixasBtn('renda')) + '<div class="flex num">' +
@@ -438,6 +453,7 @@ function tabMetas() {
   /* histórico */
   const rowsH = [['renda', 'Renda ativa'], ['despesas', 'Despesas'], ['superfluos', 'Gastos supérfluos'], ['balanco', 'Balanço'], ['hora', 'Remuneração/hora'], ['cdi', 'Rentabilidade']];
   const grid = 'grid-template-columns:150px repeat(12,minmax(44px,1fr)) 90px';
+  const GOTO = { renda: 'renda', despesas: 'despesas', superfluos: 'despesas', balanco: 'balanco', hora: 'renda', cdi: 'balanco' };
   const hist = rowsH.map(([id, nm]) => {
     let ok = 0, n = 0;
     const cells = MS.map((l, m) => {
@@ -445,13 +461,13 @@ function tabMetas() {
       if (v === null || v === undefined) return '<div class="c" title="' + l + ': sem dados" style="background:#1A2030"></div>';
       const t = tierOf(id, S.y, m, v), txt = id === 'cdi' ? Math.round(v) + '%' : id === 'hora' ? String(Math.round(v)) : kf(v), full = id === 'cdi' ? Math.round(v) + '% do CDI' : id === 'hora' ? 'R$ ' + Math.round(v) + '/h' : brl0(v);
       n++; if (t === 0) ok++;
-      return '<div class="c" title="' + l + ': ' + full + (t !== null ? ' · ' + PN[t] : ' · sem meta') + '" style="' + (t === null ? 'background:#242B38;color:var(--soft)' : TPILL[t]) + '">' + txt + '</div>';
+      return '<button class="c" data-act="goto" data-v="' + GOTO[id] + '|' + m + '" title="' + l + ': ' + full + (t !== null ? ' · ' + PN[t] : ' · sem meta') + ' · abrir ' + l + '" style="border:0;font:inherit;cursor:pointer;' + (t === null ? 'background:#242B38;color:var(--soft)' : TPILL[t]) + '">' + txt + '</button>';
     }).join('');
     return '<div class="hm"><span style="font-size:13px;color:var(--soft)" class="ell">' + nm + '</span>' + cells + '<span style="font-size:13px;text-align:right;white-space:nowrap">' + (n ? ok + ' de ' + n : '—') + '</span></div>';
   }).join('');
   const th = tierOf('hora', S.y, S.m, x.hora), tc = tierOf('cdi', S.y, S.m, x.pctCdi), GC = goalOf('cdi', S.y, S.m);
   const small = (title, t, big, sub) => '<section style="flex:1;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:4px;' + (t === null || t === undefined ? 'background:var(--s2);border:1px solid #20263A' : TCARD[t]) + '"><div class="row"><span style="font-size:13px">' + title + '</span>' + (t === undefined ? '<span class="pill" style="background:#242B38;color:#B4BCCB">Sem dados</span>' : pill(t)) + '</div><div style="font-family:var(--dis);font-size:32px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + big + '</div><span style="font-size:12px;opacity:.85">' + sub + '</span></section>';
-  h += '<div class="flex"><section class="card" style="flex:999 1 700px"><div class="row"><h2 class="h2">Histórico das metas · ' + S.y + '</h2><span style="color:var(--mut);font-size:12px">passe o mouse para ver o valor</span></div><div style="overflow-x:auto"><div style="display:flex;flex-direction:column;gap:6px;min-width:900px" class="num">' +
+  h += '<div class="flex"><section class="card" style="flex:999 1 700px"><div class="row"><h2 class="h2">Histórico das metas · ' + S.y + '</h2><span style="color:var(--mut);font-size:12px">toque num mês para abrir a aba correspondente</span></div><div style="overflow-x:auto"><div style="display:flex;flex-direction:column;gap:6px;min-width:900px" class="num">' +
     '<div class="hm"><span></span>' + MS.map(l => '<span style="font-size:11px;color:var(--mut);text-align:center">' + l + '</span>').join('') + '<span style="font-size:11px;color:var(--mut);text-align:right">cumpridas</span></div>' + hist + '</div></div>' +
     leg([['Cumprida', TB[0]], ['Parcial', TB[1]], ['Não cumprida', TB[2]], '<span>' + dot(TB[3], 'outline:1px solid #FFC9C9') + 'Alerta</span>', '<span style="color:var(--mut)">valores em R$ mil, exceto remuneração/hora (R$) e rentabilidade (% do CDI)</span>']) + '</section>' +
     '<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:14px" class="num">' +
@@ -459,10 +475,12 @@ function tabMetas() {
     small('Rentabilidade', x.pctCdi !== null ? tc : undefined, x.pctCdi !== null ? Math.round(x.pctCdi) + '% do CDI' : '—', GC ? 'meta ≥ ' + GC.v[0] + '% do CDI' : 'sem meta') + '</div></div>';
   /* alvos de patrimônio */
   const p = patMonth(S.y, S.m), tot = p ? p.total : 0;
+  const aporte = avgMonths(S.y, z => valOf('balanco', z)) || avgMonths(S.y - 1, z => valOf('balanco', z));
   h += [['prox', 'Próxima meta', '#3DDC84'], ['if', 'Independência financeira', PASS_C]].map(([id, nm, c]) => {
     const v = alvoOf(id), pp = v ? Math.min(100, tot / v * 100) : 0;
     return '<section class="card num" style="gap:8px;padding:12px 18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px 16px;flex-wrap:wrap;font-size:13px"><span style="font-weight:600">' + nm + '</span><span style="color:var(--soft);display:flex;align-items:center;gap:6px;white-space:nowrap"><span style="color:var(--ink)">' + (p ? brl0(tot) : '—') + '</span> de <input inputmode="numeric" data-in="alvo" data-v="' + id + '" value="' + (v ? 'R$ ' + v.toLocaleString('pt-BR') : '') + '" aria-label="Valor da meta ' + nm + '" style="width:130px;height:28px;border-radius:7px;border:1px solid var(--b3);background:#0E121A;color:var(--ink);font-size:13px;padding:0 8px;text-align:right"> (<b style="color:' + c + '">' + (v ? pc(pp) : '—') + '</b>)</span></div>' +
-      '<div style="height:6px;border-radius:3px;background:#1A2030;overflow:hidden" role="img" aria-label="' + pc(pp) + ' da meta ' + nm + '"><i style="display:block;height:100%;width:' + pp.toFixed(1) + '%;background:' + c + '"></i></div></section>';
+      '<div style="height:6px;border-radius:3px;background:#1A2030;overflow:hidden" role="img" aria-label="' + pc(pp) + ' da meta ' + nm + '"><i style="display:block;height:100%;width:' + pp.toFixed(1) + '%;background:' + c + '"></i></div>' +
+      '<span style="font-size:12px;color:var(--soft)">' + forecast(p ? tot : null, v, aporte) + '</span></section>';
   }).join('');
   return h;
 }

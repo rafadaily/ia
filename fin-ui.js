@@ -19,7 +19,7 @@ const findTx = id => { for (const k of Object.keys(D.tx)) { const t = (D.tx[k].i
 
 function renderModal() {
   if (!M) { mr().innerHTML = ''; return; }
-  const f = { faixas: mFaixas, cls: mCls, com: mCom, tx: mTx, newtx: mNewTx, import: mImport, saldos: mSaldos, aporte: mAporte }[M.k];
+  const f = { submeta: mSubmeta, faixas: mFaixas, cls: mCls, com: mCom, tx: mTx, newtx: mNewTx, import: mImport, saldos: mSaldos, aporte: mAporte }[M.k];
   mr().innerHTML = f ? f() : '';
   const first = mr().querySelector('[data-focus]'); if (first) first.focus();
 }
@@ -97,6 +97,11 @@ function mCom() {
   const body = '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="fld" style="flex:1 1 140px">Mês' + selBox('data-in="cm"', opts, M.m) + '</label><label class="fld" style="flex:2 1 200px">' + ({ b: 'Bloco', m: 'Meio', c: 'Categoria' }[U.dim || 'b']) + selBox('data-in="cs"', M.ser, M.s) + '</label></div>' +
     '<label class="fld">Comentário<textarea data-in="ct" rows="3" placeholder="Ex.: passagens do congresso" class="inp" style="height:auto;padding:10px 12px;resize:vertical;font:14px/1.45 Inter,system-ui,sans-serif">' + esc(M.t) + '</textarea></label>';
   return dlg('Inserir comentário', body, foot('csave'), 520);
+}
+
+/* meta de uma subcategoria de supérfluos */
+function mSubmeta() {
+  return dlg('Meta de ' + M.s, '<label class="fld">Meta mensal (deixe vazio para remover)<input class="inp" inputmode="numeric" data-in="smv" data-focus value="' + esc(M.v) + '" placeholder="R$ 0" style="text-align:right"></label>', foot('smsave'), 420);
 }
 
 /* reclassificar um lançamento */
@@ -320,6 +325,9 @@ document.addEventListener('click', ev => {
     case 'saldos': openSaldos(); break;
     case 'aporte': M = { k: 'aporte', tp: 'a', d: ymk(S.y, S.m) + '-' + pad(Math.min(28, now.getDate())), v: '', a: 'rf' }; renderModal(); break;
     case 'close': closeModal(); render(); break;
+    case 'submeta': { const m = (cfg().submetas || {})[v]; M = { k: 'submeta', s: v, v: m ? 'R$ ' + m.toLocaleString('pt-BR') : '' }; renderModal(); break; }
+    case 'smsave': { const n = digits(M.v), s = M.s; setCfg(c => { c.submetas = c.submetas || {}; if (n) c.submetas[s] = n; else delete c.submetas[s]; }); closeModal(); render(); break; }
+    case 'goto': { const [t, m] = v.split('|'); S.m = +m; S.tab = t; U.sub = null; U.cat = null; history.replaceState(null, '', '#' + t); window.scrollTo(0, 0); render(); break; }
     /* janelas */
     case 'fscope': M.scope = v; renderModal(); break;
     case 'fsem': M.sem = v === '1'; renderModal(); break;
@@ -357,7 +365,7 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('input', ev => {
   const el = ev.target, k = el.dataset && el.dataset.in; if (!k || !M) return;
-  const map = { ct: 't', tsub: 'sub', nd: 'd', nv: 'v', nn: 'n', snn: 'nn', snt: 'nt', snl: 'nl', ad: 'd', av: 'v' };
+  const map = { smv: 'v', ct: 't', tsub: 'sub', nd: 'd', nv: 'v', nn: 'n', snn: 'nn', snt: 'nt', snl: 'nl', ad: 'd', av: 'v' };
   if (map[k]) M[map[k]] = el.value;
   else if (k === 'sal') M.rows[+el.dataset.v].fim = el.value;
   else if (k === 'salr') M.rows[+el.dataset.v].rend = el.value;
