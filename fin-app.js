@@ -162,6 +162,7 @@ function donut(src, D1, D2) {
 }
 
 /* ---------- aba Renda ---------- */
+const passMax = { ver: -1, v: 1 };
 function tabRenda() {
   const x = month(S.y, S.m), A = yearAvg(S.y), tR = tierOf('renda', S.y, S.m, x.ativa), tH = tierOf('hora', S.y, S.m, x.hora);
   const p = x.p, cdi = x.cdiLiq;
@@ -212,7 +213,9 @@ function tabRenda() {
   /* sempre os 12 meses até o mês escolhido (sem passar do mês atual) */
   const [ey, em] = S.y > now.getFullYear() || (S.y === now.getFullYear() && S.m > now.getMonth()) ? [now.getFullYear(), now.getMonth()] : [S.y, S.m];
   const pas = Array.from({ length: 12 }, (_, i) => { const [y, m] = ymAdd(ey, em, i - 11); return { l: MS[m], y, z: month(y, m) }; });
-  const pmax = Math.max(1, ...pas.map(q => q.z.passiva || 0));
+  /* escala fixa: o maior rendimento mensal de todo o histórico, para comparar meses diferentes */
+  if (passMax.ver !== S.ver) { passMax.ver = S.ver; passMax.v = Math.max(1, ...Object.keys(PATM()).map(k => { const [y, m] = k.split('-').map(Number); return month(y, m - 1).passiva || 0; })); }
+  const pmax = Math.max(passMax.v, ...pas.map(q => q.z.passiva || 0));
   const pcts = pas.map(q => q.z.p && q.z.p.pct).filter(v => v !== null && v !== undefined);
   h += '<div class="flex"><section class="card" style="flex:999 1 620px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="h2">Evolução da renda por fonte</h2>' + segBtns('rv', view, [['m', '12 meses'], ['a', 'Anos']]) + '</div>' +
     columns(cols, 170, { aria: 'Renda por fonte em cada período' }) + leg(order.map(k => [nmk(k), col(k)]).concat([['Rendimentos', PASS_C], '<span style="color:var(--mut)">total em R$ mil</span>'])) + '</section>' +
