@@ -461,7 +461,7 @@ function tabMetas() {
       if (v === null || v === undefined) return '<div class="c" title="' + l + ': sem dados" style="background:#1A2030"></div>';
       const t = tierOf(id, S.y, m, v), txt = id === 'cdi' ? Math.round(v) + '%' : id === 'hora' ? String(Math.round(v)) : kf(v), full = id === 'cdi' ? Math.round(v) + '% do CDI' : id === 'hora' ? 'R$ ' + Math.round(v) + '/h' : brl0(v);
       n++; if (t === 0) ok++;
-      return '<button class="c" data-act="goto" data-v="' + GOTO[id] + '|' + m + '" title="' + l + ': ' + full + (t !== null ? ' · ' + PN[t] : ' · sem meta') + ' · abrir ' + l + '" style="border:0;font:inherit;cursor:pointer;' + (t === null ? 'background:#242B38;color:var(--soft)' : TPILL[t]) + '">' + txt + '</button>';
+      return '<button class="c" data-act="goto" data-v="' + GOTO[id] + '|' + m + '" title="' + l + ': ' + full + (t !== null ? ' · ' + PN[t] : ' · sem meta') + ' · abrir ' + l + '" style="border:0;padding:0;min-width:0;font:inherit;cursor:pointer;' + (t === null ? 'background:#242B38;color:var(--soft)' : TPILL[t]) + '">' + txt + '</button>';
     }).join('');
     return '<div class="hm"><span style="font-size:13px;color:var(--soft)" class="ell">' + nm + '</span>' + cells + '<span style="font-size:13px;text-align:right;white-space:nowrap">' + (n ? ok + ' de ' + n : '—') + '</span></div>';
   }).join('');
