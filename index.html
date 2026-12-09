@@ -1095,9 +1095,9 @@ function loginScreen(msg) {
       render(); flush();
     }, err => { clearTimeout(timer); S.status = 'error'; render(); });
   });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 }
 </script>
+<script src="atualizacao.js"></script>
 </body>
 </html>
