@@ -209,16 +209,17 @@ function tabRenda() {
     return { lab: q.lab, top: kf(t), inner: stack(t, max, keys.map(k => ({ v: o[k] || 0, c: col(k), tip: nmk(k) + ' ' + brl0(o[k] || 0) })), keys.filter(k => o[k]).map(k => nmk(k) + ' ' + brl0(o[k])).join(' · ')) };
   });
   /* evolução da renda passiva */
-  const lastM = S.y === now.getFullYear() ? Math.min(S.m, now.getMonth()) : S.m;
-  const pas = MS.slice(0, lastM + 1).map((l, m) => ({ l, z: month(S.y, m) }));
+  /* sempre os 12 meses até o mês escolhido (sem passar do mês atual) */
+  const [ey, em] = S.y > now.getFullYear() || (S.y === now.getFullYear() && S.m > now.getMonth()) ? [now.getFullYear(), now.getMonth()] : [S.y, S.m];
+  const pas = Array.from({ length: 12 }, (_, i) => { const [y, m] = ymAdd(ey, em, i - 11); return { l: MS[m], y, z: month(y, m) }; });
   const pmax = Math.max(1, ...pas.map(q => q.z.passiva || 0));
   const pcts = pas.map(q => q.z.p && q.z.p.pct).filter(v => v !== null && v !== undefined);
   h += '<div class="flex"><section class="card" style="flex:999 1 620px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="h2">Evolução da renda por fonte</h2>' + segBtns('rv', view, [['m', '12 meses'], ['a', 'Anos']]) + '</div>' +
     columns(cols, 170, { aria: 'Renda por fonte em cada período' }) + leg(order.map(k => [nmk(k), col(k)]).concat([['Rendimentos', PASS_C], '<span style="color:var(--mut)">total em R$ mil</span>'])) + '</section>' +
     '<section class="card" style="flex:1 1 340px"><h2 class="h2">Evolução da renda passiva</h2>' +
-    '<div style="display:grid;grid-template-columns:repeat(' + pas.length + ',minmax(0,1fr));gap:5px;align-items:end;height:150px;border-bottom:1px solid var(--b2)" role="img" aria-label="Rendimentos mensais">' + pas.map(q => '<div title="' + q.l + ': ' + (q.z.passiva !== null ? brl0(q.z.passiva) : 'sem extrato') + '" style="background:' + PASS_C + ';border-radius:3px 3px 1px 1px;height:' + ((q.z.passiva || 0) / pmax * 100).toFixed(1) + '%"></div>').join('') + '</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(' + pas.length + ',minmax(0,1fr));gap:5px;align-items:end;height:150px;border-bottom:1px solid var(--b2)" role="img" aria-label="Rendimentos mensais">' + pas.map(q => '<div title="' + q.l + '/' + q.y + ': ' + (q.z.passiva !== null ? brl0(q.z.passiva) : 'sem extrato') + '" style="background:' + PASS_C + ';border-radius:3px 3px 1px 1px;height:' + ((q.z.passiva || 0) / pmax * 100).toFixed(1) + '%"></div>').join('') + '</div>' +
     '<div style="display:grid;grid-template-columns:repeat(' + pas.length + ',minmax(0,1fr));gap:5px;font-size:10.5px;color:var(--mut);text-align:center">' + pas.map(q => '<span class="ell">' + q.l + '</span>').join('') + '</div>' +
-    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" class="num">' + exBox('Valor investido', p ? brl0(p.total) : '—') + exBox('Média · % a.m.', pcts.length ? pc(pcts.reduce((a, b) => a + b, 0) / pcts.length, 2) : '—') + '</div></section></div>';
+    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" class="num">' + exBox('Valor investido', p ? brl0(p.total) : '—') + exBox('Média 12 meses · % a.m.', pcts.length ? pc(pcts.reduce((a, b) => a + b, 0) / pcts.length, 2) : '—') + '</div></section></div>';
   return h;
 }
 
