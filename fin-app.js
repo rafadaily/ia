@@ -103,7 +103,7 @@ function tabGeral() {
     if (v === null) return '<div style="display:flex;flex-direction:column;gap:6px"><div class="row"><span style="color:var(--soft)">' + nm + '</span><span class="pill" style="background:#242B38;color:#B4BCCB">Sem dados</span></div><div class="row"><b style="font-size:18px;font-family:var(--dis)">—</b><span class="l">sem dados no mês</span></div></div>';
     return '<div style="display:flex;flex-direction:column;gap:6px"><div class="row"><span style="color:var(--soft)">' + nm + '</span>' + pill(t) + '</div>' +
       '<div class="row"><b style="font-size:18px;font-family:var(--dis)">' + brl0(v) + '</b><span style="color:var(--mut);font-size:12px">' + (G ? goalLine(id, v, G, true) : '') + '</span></div>' +
-      (G ? (id === 'superfluos' ? tierBar(v, G, t, 10, '#1A2030') : '<div class="bar" style="margin-right:14px"><i style="width:' + goalW(v, G).toFixed(1) + '%;background:' + TB[t] + '"></i></div>') : '') + '</div>';
+      (G ? (id === 'superfluos' ? tierBar(v, G, t, 10, '#1A2030') : '<div class="bar"><i style="width:' + goalW(v, G).toFixed(1) + '%;background:' + TB[t] + '"></i></div>') : '') + '</div>';
   }).join('');
   /* renda × despesas */
   const view = U.gv || 'm', per = periods(view);
@@ -441,22 +441,22 @@ function goalCard(id, title, x, extra) {
     (extra || '') + '</section>';
 }
 /* barra de meta em voltas (supérfluos e suas subcategorias): cheia = meta; acima dela, o excesso volta a cobrir a barra a partir da esquerda
-   (branco + amarelo até 1,25×, branco + vermelho até 2×, vermelho + vermelho escuro até 3×; acima de 3×, ponta extra) */
+   (branco + amarelo até 1,25×, branco + vermelho até 2×, vermelho + vermelho escuro até 3×; acima de 3×, vermelho escuro com brilho pulsante) */
 const TBS = ['#22C55E', '#EAB308', '#EF4444', '#B91C1C'];
 function lapBar(v, m, h, bg) {
   h = h || 5;
-  const r = h / 2, ext = 14; /* espaço à direita para a ponta extra; igual em todas as barras para alinhar */
+  const r = h / 2;
   const seg = (w, c) => '<i style="position:absolute;left:0;top:0;bottom:0;border-radius:' + r + 'px;width:' + Math.max(0, Math.min(100, w)).toFixed(1) + '%;background:' + c + (c === TBS[3] ? ';box-shadow:inset 0 0 0 1px #FFC9C9' : '') + '"></i>';
-  const track = inner => '<div style="position:relative;height:' + h + 'px;margin-right:' + ext + 'px;border-radius:' + r + 'px;background:' + (bg || 'rgba(255,255,255,.12)') + '">' + inner + '</div>';
+  const track = inner => '<div style="position:relative;height:' + h + 'px;border-radius:' + r + 'px;background:' + (bg || 'rgba(255,255,255,.12)') + '">' + inner + '</div>';
   if (!m) return track(seg(v / 1500 * 100, 'rgba(255,255,255,.7)'));
   const q = v / m;
   if (q <= 1) return track(seg(q * 100, TBS[0]));
   if (q <= 1.25) return track(seg(100, '#FFFFFF') + seg((q - 1) * 100, TBS[1]));
   if (q <= 2) return track(seg(100, '#FFFFFF') + seg((q - 1) * 100, TBS[2]));
   if (q <= 3) return track(seg(100, TBS[2]) + seg((q - 2) * 100, TBS[3]));
-  return track(seg(100, TBS[3]) + '<i title="Mais de 3 vezes a meta" style="position:absolute;left:calc(100% - ' + r + 'px);top:-1.5px;bottom:-1.5px;width:' + ext + 'px;border-radius:0 ' + (r + 1.5) + 'px ' + (r + 1.5) + 'px 0;background:' + TBS[3] + ';box-shadow:inset 0 0 0 1px #FFC9C9;clip-path:inset(-2px -2px -2px ' + r + 'px)"></i>');
+  return track('<i class="estouro" title="Meta estourada" style="border-radius:' + r + 'px"></i>' + '<i style="position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:' + r + 'px;background:' + TBS[3] + '"></i>');
 }
-/* barra da meta de supérfluos pelas faixas: cheia = meta; verde até a meta; amarelo, vermelho ou vermelho escuro (com ponta extra) cheios conforme a faixa */
+/* barra da meta de supérfluos pelas faixas: cheia = meta; verde até a meta; amarelo, vermelho ou vermelho escuro (com brilho pulsante) cheios conforme a faixa */
 function tierBar(v, G, t, h, bg) {
   const m = G.v[0];
   if (t === 0 || t === null) return lapBar(v, m, h, bg);
