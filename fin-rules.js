@@ -16,14 +16,16 @@
     return null;
   }
   const mk = a => { try { return a && a[0] ? new RegExp(a[0], a[1] || '') : null; } catch (e) { return null; } };
-  function load(seed) {
+  /* nomes: apelidos criados no app (cfg.nomes = [{ re, nm }]); valem antes dos nomes das regras */
+  function load(seed, nomes) {
+    const own = (Array.isArray(nomes) ? nomes : []).map(o => [mk([o.re, 'i']), o.nm]).filter(r => r[0] && r[1]);
     if (typeof seed === 'string') { try { seed = JSON.parse(seed); } catch (e) { seed = null; } }   // guardado como texto: o Firestore não aceita listas dentro de listas
-    if (!seed || seed.kind !== 'fin-rules') { RS = EMPTY(); return; }
+    if (!seed || seed.kind !== 'fin-rules') { RS = EMPTY(); RS.display = own; return; }
     const redemix = mk(seed.redemix);
     RS = {
       people: Object.fromEntries(Object.entries(seed.people || {}).map(([k, v]) => [norm(k), v])), exact: seed.exact || {}, conv: mk(seed.conv), redemix, self: mk(seed.self), groups: seed.groups || {},
       rx: (seed.rx || []).map(r => [r[0], r[1], mk([r[2], r[3]])]).filter(r => r[2]),
-      display: (seed.display || []).map(r => [r[0] === '__REDEMIX__' ? redemix : mk([r[0], r[1]]), r[2]]).filter(r => r[0]),
+      display: own.concat((seed.display || []).map(r => [r[0] === '__REDEMIX__' ? redemix : mk([r[0], r[1]]), r[2]]).filter(r => r[0])),
       extra: seed.extraSubs || []
     };
   }

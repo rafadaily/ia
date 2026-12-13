@@ -191,7 +191,7 @@ function yearAvg(y, upto) {
 let fdb = null, E = null, F = null, FP = '';
 const pending = new Map(); let flushing = false;
 function save(id, data) {
-  if (id === 'cfg') { D.cfg = data; FinRules.load(data.seed); } else if (id === 'pat') D.pat = data; else D.tx[id] = data;
+  if (id === 'cfg') { D.cfg = data; FinRules.load(data.seed, data.nomes); } else if (id === 'pat') D.pat = data; else D.tx[id] = data;
   S.ver++; pending.set(id, data); flush(); render();
 }
 /* grava cada documento pendente; um que falhe não trava os outros */

@@ -404,7 +404,7 @@ function loginScreen(msg) {
   };
 }
 function ingest(id, data) {
-  if (id === 'cfg') { if (!pending.has('cfg')) { D.cfg = data || {}; FinRules.load(D.cfg.seed); } }
+  if (id === 'cfg') { if (!pending.has('cfg')) { D.cfg = data || {}; FinRules.load(D.cfg.seed, D.cfg.nomes); } }
   else if (id === 'pat') { if (!pending.has('pat')) D.pat = data || {}; }
   else if (/^tx-\d{4}-\d{2}$/.test(id)) { if (!pending.has(id)) D.tx[id] = data; }
 }
