@@ -327,7 +327,7 @@ document.addEventListener('click', ev => {
     case 'close': closeModal(); render(); break;
     case 'submeta': { const m = (cfg().submetas || {})[v]; M = { k: 'submeta', s: v, v: m ? 'R$ ' + m.toLocaleString('pt-BR') : '' }; renderModal(); break; }
     case 'smsave': { const n = digits(M.v), s = M.s; setCfg(c => { c.submetas = c.submetas || {}; if (n) c.submetas[s] = n; else delete c.submetas[s]; }); closeModal(); render(); break; }
-    case 'goto': { const [t, m] = v.split('|'); S.m = +m; S.tab = t; U.sub = null; U.cat = null; history.replaceState(null, '', '#' + t); window.scrollTo(0, 0); render(); break; }
+    case 'goto': { const [t, m, y] = v.split('|'); S.m = +m; if (y) S.y = +y; S.tab = t; U.sub = null; U.cat = null; history.replaceState(null, '', '#' + t); window.scrollTo(0, 0); render(); break; }
     /* janelas */
     case 'fscope': M.scope = v; renderModal(); break;
     case 'fsem': M.sem = v === '1'; renderModal(); break;
@@ -373,6 +373,7 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && M) { closeModal(); render(); }
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('go')) { ev.preventDefault(); ev.target.click(); }
   if (ev.key === 'Enter' && ev.target.dataset && (ev.target.dataset.in === 'alvo' || ev.target.dataset.in === 'submeta')) ev.target.blur();
 });
 mr().addEventListener('change', ev => { if (ev.target.id === 'fin-files' && ev.target.files.length) readImport([...ev.target.files]); });

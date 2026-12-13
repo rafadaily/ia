@@ -63,8 +63,10 @@ const faixasBtn = meta => '<button class="btn md" data-act="faixas" data-v="' + 
 /* ---------- gráficos de colunas ---------- */
 function columns(cols, H, opt) {
   opt = opt || {};
-  return '<div class="chart num" style="grid-template-columns:repeat(' + cols.length + ',minmax(0,1fr))" role="img" aria-label="' + esc(opt.aria || 'Gráfico') + '">' + cols.map(c =>
-    '<div class="col"><span class="tv" style="color:' + (opt.tc || '#B4BCCB') + '">' + esc(c.top) + '</span>' +
+  /* opt.go = aba de destino: clicar num mês abre essa aba naquele mês */
+  const gv = (c, i) => { const q = opt.per && opt.per[i]; return opt.go && q && !q.avg ? ' data-act="goto" data-v="' + opt.go + '|' + q.m + '|' + q.y + '" title="Abrir ' + MS[q.m] + '/' + q.y + '" role="link" tabindex="0"' : ''; };
+  return '<div class="chart num" style="grid-template-columns:repeat(' + cols.length + ',minmax(0,1fr))" role="' + (opt.go ? 'group' : 'img') + '" aria-label="' + esc(opt.aria || 'Gráfico') + '">' + cols.map((c, i) =>
+    '<div class="col' + (gv(c, i) ? ' go' : '') + '"' + gv(c, i) + '><span class="tv" style="color:' + (opt.tc || '#B4BCCB') + '">' + esc(c.top) + '</span>' +
     '<div class="plot" style="height:' + H + 'px">' + (opt.line && opt.line.p !== null ? '<div style="position:absolute;left:0;right:0;bottom:' + opt.line.p.toFixed(1) + '%;border-top:1px dashed ' + opt.line.c + '"></div>' : '') + c.inner + '</div>' +
     '<span class="lab ell">' + esc(c.lab) + '</span></div>').join('') + '</div>';
 }
@@ -125,7 +127,7 @@ function tabGeral() {
   h += '<div class="flex"><section class="card" style="flex:1 1 340px"><div class="row"><h2 class="h2">Metas do mês</h2><a href="#metas" data-act="tab" data-v="metas" style="font-size:12.5px;white-space:nowrap">Ver metas</a></div><div style="display:flex;flex-direction:column;gap:16px" class="num">' + gm + '</div></section>' +
     '<section class="card" style="flex:999 1 620px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="h2">Renda × despesas</h2><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
     leg([['Ativa', '#5C7FBF'], ['Passiva', PASS_C], ['Despesas', '#4D566A'], '<span style="color:#A8F0C8">poupado (R$ mil)</span>']) + segBtns('gv', view, [['m', '12 meses'], ['a', 'Anos']]) + '</div></div>' +
-    columns(cols, 170, { tc: '#A8F0C8', aria: 'Renda, gastos e valor poupado por período' }) +
+    columns(cols, 170, { go: 'geral', per, tc: '#A8F0C8', aria: 'Renda, gastos e valor poupado por período' }) +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px" class="num">' +
     exBox('Poupado em ' + S.y, poupY !== null ? brl0(poupY) : '—', 'color:#A8F0C8') + exBox('Renda média · ' + S.y, A.ativa !== null ? brl0(A.ativa + (A.passiva || 0)) : '—') + exBox('Despesa média · ' + S.y, A.desp !== null ? brl0(A.desp) : '—') + exBox('Poupado · média ' + S.y, poupAvg !== null ? brl0(poupAvg) : '—') +
     '</div></section></div>';
@@ -218,7 +220,7 @@ function tabRenda() {
   const pmax = Math.max(passMax.v, ...pas.map(q => q.z.passiva || 0));
   const pcts = pas.map(q => q.z.p && q.z.p.pct).filter(v => v !== null && v !== undefined);
   h += '<div class="flex"><section class="card" style="flex:999 1 620px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="h2">Evolução da renda por fonte</h2>' + segBtns('rv', view, [['m', '12 meses'], ['a', 'Anos']]) + '</div>' +
-    columns(cols, 170, { aria: 'Renda por fonte em cada período' }) + leg(order.map(k => [nmk(k), col(k)]).concat([['Rendimentos', PASS_C], '<span style="color:var(--mut)">total em R$ mil</span>'])) + '</section>' +
+    columns(cols, 170, { go: 'renda', per, aria: 'Renda por fonte em cada período' }) + leg(order.map(k => [nmk(k), col(k)]).concat([['Rendimentos', PASS_C], '<span style="color:var(--mut)">total em R$ mil</span>'])) + '</section>' +
     '<section class="card" style="flex:1 1 340px"><h2 class="h2">Evolução da renda passiva</h2>' +
     '<div style="display:grid;grid-template-columns:repeat(' + pas.length + ',minmax(0,1fr));gap:5px;align-items:end;height:150px;border-bottom:1px solid var(--b2)" role="img" aria-label="Rendimentos mensais">' + pas.map(q => '<div title="' + q.l + '/' + q.y + ': ' + (q.z.passiva !== null ? brl0(q.z.passiva) : 'sem extrato') + '" style="background:' + PASS_C + ';border-radius:3px 3px 1px 1px;height:' + ((q.z.passiva || 0) / pmax * 100).toFixed(1) + '%"></div>').join('') + '</div>' +
     '<div style="display:grid;grid-template-columns:repeat(' + pas.length + ',minmax(0,1fr));gap:5px;font-size:10.5px;color:var(--mut);text-align:center">' + pas.map(q => '<span class="ell">' + q.l + '</span>').join('') + '</div>' +
@@ -284,7 +286,7 @@ function tabDespesas() {
   });
   h += '<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="h2">Evolução das despesas</h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
     '<button class="ghost" style="height:30px" data-act="com">inserir comentário</button>' + segBtns('dim', dim, [['b', 'Bloco'], ['m', 'Meio'], ['c', 'Categoria']]) + segBtns('dv', view, [['m', '12 meses'], ['a', 'Anos']]) + '</div></div>' +
-    columns(cols, 180, { aria: 'Despesas por período', line: lim ? { p: lim / max * 100, c: '#FF8A80' } : null }) +
+    columns(cols, 180, { go: 'despesas', per, aria: 'Despesas por período', line: lim ? { p: lim / max * 100, c: '#FF8A80' } : null }) +
     leg(ser.map(s => [s.nm, s.c]).concat([(lim ? '<span style="color:#FF8A80"><i style="width:16px;border-top:1px dashed #FF8A80"></i>limite ' + brl0(lim) + '</span>' : ''), '<span>' + dot('transparent', 'box-shadow:inset 0 0 0 2px #E8ECF2') + 'com comentário</span>', '<span style="color:var(--mut)">total em R$ mil</span>'])) + '</section>';
   /* próximas parcelas */
   const P = parcelas(), pm = [0, 1, 2, 3, 4, 5].map(i => P.reduce((a, p) => a + (p.left > i ? p.v : 0), 0)), pmMax = Math.max(1, ...pm);
@@ -374,7 +376,7 @@ function tabBalanco() {
     const vals = MS.map((l, m) => { const z = month(S.y, m), b = valOf('balanco', z); return b === null ? null : { b, p: z.passiva || 0 }; });
     const max = Math.max(1, GB ? GB.v[0] * 1.5 : 0, ...vals.map(v => v ? Math.max(v.b + v.p, 0) : 0));
     const cols = MS.map((l, m) => { const v = vals[m]; if (!v) return { lab: l, top: '—', inner: '<div class="stack"></div>' }; const t = v.b + v.p; return { lab: l, top: (t < 0 ? '−' : '') + kf(Math.abs(t)), inner: t > 0 ? stack(t, max, [{ v: v.p, c: PASS_C }, { v: Math.max(v.b, 0), c: '#1F8F55' }], l + ': balanço ' + brl0(v.b) + ' + passiva ' + brl0(v.p)) : '<div class="stack"></div>' }; });
-    evo = columns(cols, 160, { tc: '#3DDC84', aria: 'Balanço e valor poupado por mês', line: GB ? { p: GB.v[0] / max * 100, c: '#22C55E' } : null }) +
+    evo = columns(cols, 160, { go: 'balanco', per: MS.map((l, m) => ({ y: S.y, m })), tc: '#3DDC84', aria: 'Balanço e valor poupado por mês', line: GB ? { p: GB.v[0] / max * 100, c: '#22C55E' } : null }) +
       leg([['Balanço', '#1F8F55'], ['Renda passiva', PASS_C], '<span style="color:#3DDC84">Valor poupado (R$ mil)</span>', GB ? '<span style="color:#4ADE80"><i style="width:16px;border-top:1px dashed #22C55E"></i>Meta ' + kmil(GB.v[0]) + '</span>' : '']);
   } else {
     evo = '<div style="overflow-x:auto"><table class="num" style="min-width:620px;table-layout:auto"><thead><tr><th>Ano</th><th>Renda ativa</th><th>Gastos</th><th>Balanço</th><th>Passiva</th><th>Poupado</th></tr></thead><tbody>' + yearsWithData().map(y => {
