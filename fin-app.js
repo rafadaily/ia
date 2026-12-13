@@ -328,7 +328,7 @@ function tabBalanco() {
   /* da renda ao valor poupado */
   let wf = '<div class="empty">Sem renda e despesas completas neste mês.</div>';
   if (bal !== null) {
-    const ps = x.passiva || 0, pp = bal + ps, mx = Math.max(x.ativa, pp, 1), Hp = v => (Math.max(0, v) / mx * 100).toFixed(1);
+    const ps = x.passiva || 0, pp = bal + ps, mx = Math.max(x.ativa, x.desp, Math.max(bal, 0) + ps, pp, 1), Hp = v => (Math.max(0, v) / mx * 100).toFixed(1);
     const bx = (v, col, lab, bottom, val, vc) => '<div style="display:flex;flex-direction:column;gap:6px"><b style="font-size:12.5px;text-align:center;' + (vc ? 'color:' + vc : '') + '">' + val + '</b><div style="position:relative;height:200px;border-bottom:1px solid var(--b2)"><i style="position:absolute;left:0;right:0;bottom:' + bottom + '%;height:' + Hp(v) + '%;background:' + col + ';border-radius:4px' + (bottom === 0 ? ' 4px 1px 1px' : '') + '"></i></div><span style="font-size:11.5px;color:var(--mut);text-align:center" class="ell">' + lab + '</span></div>';
     wf = '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px" class="num" role="img" aria-label="Renda ativa menos gastos é o balanço; com a renda passiva, vira o valor poupado">' +
       bx(x.ativa, '#5C7FBF', 'Renda ativa', 0, kf(x.ativa)) + bx(x.desp, '#4D566A', 'Gastos', Hp(Math.max(bal, 0)), '−' + kf(x.desp), '#FF8A80') + bx(bal, '#1F8F55', 'Balanço', 0, (bal < 0 ? '−' : '') + kf(Math.abs(bal)), '#A8F0C8') +
