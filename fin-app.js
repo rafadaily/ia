@@ -399,7 +399,7 @@ function tabBalanco() {
   let gBase = null, gLab = String(S.y);
   for (let k = -1; k <= S.m; k++) { const [y, m] = k < 0 ? [S.y - 1, 11] : [S.y, k], q = patMonth(y, m); if (q && q.exact) { gBase = q; if (k >= 0) gLab = 'desde ' + ymLab(y, m); break; } }
   const growth = p && p.exact && gBase && gBase !== p ? p.total - gBase.total : null;
-  const aporte = avgMonths(S.y, z => valOf('balanco', z)) || avgMonths(S.y - 1, z => valOf('balanco', z));
+  const aporte = aporteMedio();
   const alvo = alvoOf('prox'), est = estimate(p ? p.total : null, alvo, aporte);
   h += '<div class="flex"><section class="card" style="flex:999 1 620px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="h2">Evolução do balanço mensal</h2>' + segBtns('bv', view, [['m', '12 meses'], ['a', 'Anos']]) + '</div>' + evo + '</section>' +
     '<section class="card" style="flex:1 1 380px"><h2 class="h2">Evolução do patrimônio</h2>' + svg +
@@ -415,10 +415,21 @@ function alvoOf(id) {
   const dd = avgMonths(S.y, z => z.desp) || avgMonths(S.y - 1, z => z.desp);
   return dd ? Math.round(dd * 12 * 25 / 100000) * 100000 : 0;
 }
-function estMonths(tot, alvo, aporte) {
-  const ps = []; for (let k = -11; k <= 0; k++) { const q = patMonth(...ymAdd(S.y, S.m, k)); if (q && q.pct !== null) ps.push(q.pct); }
+/* médias das projeções: últimos 12 meses completos (sem o mês em andamento) até o mês escolhido */
+const INFL_IF = 0.05; /* inflação anual prevista, só na independência financeira */
+function last12() {
+  const cur = now.getFullYear() * 12 + now.getMonth(), sel = S.y * 12 + S.m, e = Math.min(sel, cur - 1);
+  const out = []; for (let k = 11; k >= 0; k--) { const t = e - k; out.push([Math.floor(t / 12), t % 12]); } return out;
+}
+function aporteMedio() {
+  const v = last12().map(([y, m]) => valOf('balanco', month(y, m))).filter(v => v !== null);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+function estMonths(tot, alvo, aporte, infl) {
+  const ps = []; last12().forEach(([y, m]) => { const q = patMonth(y, m); if (q && q.pct !== null) ps.push(q.pct); });
   const r = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length / 100 : 0.008;
-  let P = tot, n = 0; while (P < alvo && n < 600) { P = P * (1 + r) + (aporte || 0); n++; }
+  const rc = infl ? (1 + r) / Math.pow(1 + infl, 1 / 12) - 1 : r; /* rendimento real, em reais de hoje */
+  let P = tot, n = 0; while (P < alvo && n < 600) { P = P * (1 + rc) + (aporte || 0); n++; }
   return { n, r };
 }
 function estimate(tot, alvo, aporte) {
@@ -429,11 +440,11 @@ function estimate(tot, alvo, aporte) {
   const [y, m] = ymAdd(S.y, S.m, n); return MS[m] + '/' + y;
 }
 /* previsão em texto, abaixo das barras da aba Metas */
-function forecast(tot, alvo, aporte) {
+function forecast(tot, alvo, aporte, infl) {
   if (!alvo || tot === null) return 'Previsão indisponível: falta o saldo do mês.';
   if (tot >= alvo) return 'Meta já alcançada.';
-  const { n, r } = estMonths(tot, alvo, aporte);
-  const base = 'aporte médio de ' + (aporte ? brl0(aporte) : 'R$ 0') + '/mês e rendimento de ' + pc(r * 100, 2) + ' a.m.';
+  const { n, r } = estMonths(tot, alvo, aporte, infl);
+  const base = 'aporte médio de ' + (aporte ? brl0(aporte) : 'R$ 0') + '/mês e rendimento de ' + pc(r * 100, 2) + ' a.m.' + (infl ? ' (considerando inflação de ' + pc(infl * 100, 0) + ' a.a.)' : '');
   if (n >= 600) return 'No ritmo atual (' + base + '), levaria mais de 50 anos.';
   const [y, m] = ymAdd(S.y, S.m, n), a = Math.floor(n / 12), mm = n % 12;
   const prazo = [a ? a + (a > 1 ? ' anos' : ' ano') : '', mm ? mm + (mm > 1 ? ' meses' : ' mês') : ''].filter(Boolean).join(' e ');
@@ -515,12 +526,12 @@ function tabMetas() {
     small('Rentabilidade', x.pctCdi !== null ? tc : undefined, x.pctCdi !== null ? Math.round(x.pctCdi) + '% do CDI' : '—', GC ? 'meta ≥ ' + GC.v[0] + '% do CDI' : 'sem meta') + '</div></div>';
   /* alvos de patrimônio */
   const p = patMonth(S.y, S.m), tot = p ? p.total : 0;
-  const aporte = avgMonths(S.y, z => valOf('balanco', z)) || avgMonths(S.y - 1, z => valOf('balanco', z));
+  const aporte = aporteMedio();
   h += [['prox', 'Próxima meta', '#3DDC84'], ['if', 'Independência financeira', PASS_C]].map(([id, nm, c]) => {
     const v = alvoOf(id), pp = v ? Math.min(100, tot / v * 100) : 0;
     return '<section class="card num" style="gap:8px;padding:12px 18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px 16px;flex-wrap:wrap;font-size:13px"><span style="font-weight:600">' + nm + '</span><span style="color:var(--soft);display:flex;align-items:center;gap:6px;white-space:nowrap"><span style="color:var(--ink)">' + (p ? brl0(tot) : '—') + '</span> de <input inputmode="numeric" data-in="alvo" data-v="' + id + '" value="' + (v ? 'R$ ' + v.toLocaleString('pt-BR') : '') + '" aria-label="Valor da meta ' + nm + '" style="width:130px;height:28px;border-radius:7px;border:1px solid var(--b3);background:#0E121A;color:var(--ink);font-size:13px;padding:0 8px;text-align:right"> (<b style="color:' + c + '">' + (v ? pc(pp) : '—') + '</b>)</span></div>' +
       '<div style="height:6px;border-radius:3px;background:#1A2030;overflow:hidden" role="img" aria-label="' + pc(pp) + ' da meta ' + nm + '"><i style="display:block;height:100%;width:' + pp.toFixed(1) + '%;background:' + c + '"></i></div>' +
-      '<span style="font-size:12px;color:var(--soft)">' + forecast(p ? tot : null, v, aporte) + '</span></section>';
+      '<span style="font-size:12px;color:var(--soft)">' + forecast(p ? tot : null, v, aporte, id === 'if' ? INFL_IF : 0) + '</span></section>';
   }).join('');
   return h;
 }
