@@ -328,11 +328,19 @@ function tabBalanco() {
   /* da renda ao valor poupado */
   let wf = '<div class="empty">Sem renda e despesas completas neste mês.</div>';
   if (bal !== null) {
-    const ps = x.passiva || 0, pp = bal + ps, mx = Math.max(x.ativa, x.desp, Math.max(bal, 0) + ps, pp, 1), Hp = v => (Math.max(0, v) / mx * 100).toFixed(1);
-    const bx = (v, col, lab, bottom, val, vc) => '<div style="display:flex;flex-direction:column;gap:6px"><b style="font-size:12.5px;text-align:center;' + (vc ? 'color:' + vc : '') + '">' + val + '</b><div style="position:relative;height:200px;border-bottom:1px solid var(--b2)"><i style="position:absolute;left:0;right:0;bottom:' + bottom + '%;height:' + Hp(v) + '%;background:' + col + ';border-radius:4px' + (bottom === 0 ? ' 4px 1px 1px' : '') + '"></i></div><span style="font-size:11.5px;color:var(--mut);text-align:center" class="ell">' + lab + '</span></div>';
+    /* cascata: cada coluna vai de a até b; valores negativos ficam abaixo da linha base */
+    const ps = x.passiva || 0, pp = bal + ps;
+    const top = Math.max(x.ativa, bal, bal + ps, pp, 0), bot = Math.min(0, bal, bal + ps, pp), rg = Math.max(top - bot, 1);
+    const Y = v => ((v - bot) / rg * 100).toFixed(2), zero = Y(0);
+    const bx = (a, b, col, lab, val, vc) => {
+      const lo = Math.min(a, b), hi = Math.max(a, b), r = lo === 0 ? '4px 4px 1px 1px' : hi === 0 ? '1px 1px 4px 4px' : '4px';
+      return '<div style="display:flex;flex-direction:column;gap:6px"><b style="font-size:12.5px;text-align:center;' + (vc ? 'color:' + vc : '') + '">' + val + '</b><div style="position:relative;height:200px">' +
+        (hi > lo ? '<i style="position:absolute;left:0;right:0;bottom:' + Y(lo) + '%;height:' + ((hi - lo) / rg * 100).toFixed(2) + '%;background:' + col + ';border-radius:' + r + '"></i>' : '') +
+        '<i style="position:absolute;left:0;right:0;bottom:' + zero + '%;border-top:1px solid var(--b2)"></i></div><span style="font-size:11.5px;color:var(--mut);text-align:center" class="ell">' + lab + '</span></div>';
+    };
     wf = '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px" class="num" role="img" aria-label="Renda ativa menos gastos é o balanço; com a renda passiva, vira o valor poupado">' +
-      bx(x.ativa, '#5C7FBF', 'Renda ativa', 0, kf(x.ativa)) + bx(x.desp, '#4D566A', 'Gastos', Hp(Math.max(bal, 0)), '−' + kf(x.desp), '#FF8A80') + bx(bal, '#1F8F55', 'Balanço', 0, (bal < 0 ? '−' : '') + kf(Math.abs(bal)), '#A8F0C8') +
-      bx(ps, PASS_C, 'Passiva', Hp(Math.max(bal, 0)), '+' + kf(ps), PASS_C) + bx(pp, '#3DDC84', 'Poupado', 0, (pp < 0 ? '−' : '') + kf(Math.abs(pp)), '#3DDC84') + '</div><span style="color:var(--mut);font-size:12px">em R$ mil</span>';
+      bx(0, x.ativa, '#5C7FBF', 'Renda ativa', kf(x.ativa)) + bx(bal, x.ativa, '#4D566A', 'Gastos', '−' + kf(x.desp), '#FF8A80') + bx(0, bal, bal < 0 ? '#A13A3A' : '#1F8F55', 'Balanço', (bal < 0 ? '−' : '') + kf(Math.abs(bal)), bal < 0 ? '#FF8A80' : '#A8F0C8') +
+      bx(bal, bal + ps, PASS_C, 'Passiva', '+' + kf(ps), PASS_C) + bx(0, pp, pp < 0 ? '#C2453F' : '#3DDC84', 'Poupado', (pp < 0 ? '−' : '') + kf(Math.abs(pp)), pp < 0 ? '#FF8A80' : '#3DDC84') + '</div><span style="color:var(--mut);font-size:12px">em R$ mil</span>';
   }
   /* renda × despesas em 12 meses */
   const base = [-15, -14, -13, -12, -11, -10, -9].map(k => ymAdd(S.y, S.m, k));
