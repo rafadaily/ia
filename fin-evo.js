@@ -61,10 +61,10 @@ function evCompute(c) {
   const raw = c.vars.map((sp, j) => vals.slice(s0).map(r => r[j] === undefined ? null : r[j]));
   const ser = c.vars.map((sp, j) => {
     const r = raw[j]; let base = null, bi = -1;
-    if (c.idx) { bi = r.findIndex(v => v !== null); base = bi >= 0 ? r[bi] : null; }
-    /* base zero: a variação em % não existe; só o próprio 0 (e meses também zerados) aparecem */
-    const ix = v => v === null || base === null ? null : base === 0 ? (v === 0 ? 0 : null) : (v - base) / Math.abs(base) * 100;
-    return { sp, nm: evName(sp), c: EV_COL[j], raw: r, v: c.idx ? r.map(ix) : r, bi, z: c.idx && base === 0, inc: inc.slice(s0).map(a => a[j]) };
+    /* base: primeiro mês com valor diferente de zero (a variação em % a partir de zero não existe) */
+    if (c.idx) { bi = r.findIndex(v => v !== null && v !== 0); base = bi >= 0 ? r[bi] : null; }
+    const ix = v => v === null || base === null ? null : (v - base) / Math.abs(base) * 100;
+    return { sp, nm: evName(sp), c: EV_COL[j], raw: r, v: c.idx ? r.map(ix) : r, bi, inc: inc.slice(s0).map(a => a[j]) };
   });
   return { per, ser, idx: c.idx };
 }
@@ -88,7 +88,6 @@ function evTip(i) {
   const rows = E.ser.map(s => {
     const r = s.raw[i], v = s.v[i];
     let val = r === null ? '<span style="color:var(--mut)">sem dado</span>' : E.idx ? '<b>' + (v === null ? '—' : evIdx(v)) + '</b> <span style="color:var(--mut)">' + brl0(r) + '</span>' : '<b>' + brl0(r) + '</b>';
-    if (r !== null && s.z && v === null) val = '<b>—</b> <span style="color:var(--mut)">' + brl0(r) + ' · base R$ 0</span>';
     if (r !== null && s.inc[i] && !q.cur) val += ' <span style="color:#F9DE92">· em aberto</span>';
     return '<div class="row" style="gap:14px"><span class="ell" style="display:flex;align-items:center;gap:7px;color:var(--soft)">' + dot(s.c, 'width:8px;height:8px') + esc(s.nm) + '</span><span style="white-space:nowrap">' + val + '</span></div>';
   }).join('');
@@ -143,7 +142,7 @@ function tabEvolucao() {
       '<svg viewBox="0 0 1000 ' + EV_H + '" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%" role="img" aria-label="Evolução das variáveis escolhidas">' + grid + lines + '</svg>' +
       '<div id="evline" class="evl" style="' + (pin !== null ? 'display:block;left:' + (evX(pin, n) / 10).toFixed(2) + '%' : '') + '"></div>' + dots + hits + (pin !== null ? evTip(pin) : '') + '</div>' +
       '<div class="evx">' + xl + '</div></div></div>' +
-      '<div class="legend"><span style="color:var(--mut)">' + (c.idx ? '0 = primeiro mês com dado de cada variável · acima de 0 subiu, abaixo caiu' : c.per === '5a' ? 'média mensal de cada ano' : 'valores mensais em R$') + '</span>' +
+      '<div class="legend"><span style="color:var(--mut)">' + (c.idx ? '0 = primeiro mês com valor de cada variável · acima de 0 subiu, abaixo caiu' : c.per === '5a' ? 'média mensal de cada ano' : 'valores mensais em R$') + '</span>' +
       (E.ser.some(s => s.inc.some(Boolean)) ? '<span style="color:var(--mut);display:flex;align-items:center;gap:6px"><i style="width:18px;border-top:2px dashed var(--soft)"></i>' + (c.per === '5a' ? 'ano em andamento' : 'mês em aberto' + (c.vars.some(sp => EV_REL[sp.t]) ? ' (renda ativa: menos de 3 serviços pagos na Escala)' : '')) + '</span>' : '') + '</div>';
   }
   return '<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="h2">Evolução</h2>' + ctrl + '</div>' +
