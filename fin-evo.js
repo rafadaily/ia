@@ -17,6 +17,10 @@ function evoCfg() {
   return { vars: Array.isArray(e.vars) ? e.vars.slice(0, EV_MAX) : [{ t: 'ativa' }, { t: 'desp' }, { t: 'bal' }], per: EV_PER.some(p => p[0] === e.per) ? e.per : '12', idx: !!e.idx };
 }
 function setEvo(fn) { U.evPin = null; setCfg(c => { const e = Object.assign({}, evoCfg()); fn(e); c.evo = e; }); }
+/* renda ativa, balanço e valor poupado: mês fechado = valor líquido recebido de pelo menos 3 serviços na Escala */
+const EV_REL = { ativa: 1, bal: 1, poup: 1 };
+const evPaid = (y, m) => Object.values(escMonth(y, m).by).filter(v => v > 0).length;
+const evOpen = (sp, y, m) => !!EV_REL[sp.t] && evPaid(y, m) < 3;
 const evName = sp => sp.t === 'blk' ? (BL[sp.k] || ['?'])[0] : sp.k || (EV_BASE.find(b => b[0] === sp.t) || [0, '?'])[1];
 const evSame = (a, b) => a.t === b.t && (a.k || '') === (b.k || '');
 function evVal(sp, x) {
@@ -36,11 +40,18 @@ function evPeriods(per) {
 }
 function evCompute(c) {
   let per = evPeriods(c.per);
+  const inc = [];
   const vals = per.map(q => {
-    if (!q.ann) { const x = month(q.y, q.m); return c.vars.map(sp => evVal(sp, x)); }
-    /* ano: média dos meses com dado; no ano corrente, só os meses já encerrados */
-    const last = q.cur ? now.getMonth() - 1 : 11, acc = c.vars.map(() => [0, 0]);
-    for (let m = 0; m <= last; m++) { const x = month(q.y, m); c.vars.forEach((sp, j) => { const v = evVal(sp, x); if (v !== null && v !== undefined) { acc[j][0] += v; acc[j][1]++; } }); }
+    if (!q.ann) { const x = month(q.y, q.m); inc.push(c.vars.map(sp => q.cur || evOpen(sp, q.y, q.m))); return c.vars.map(sp => evVal(sp, x)); }
+    /* ano: média dos meses fechados (no ano corrente, os anteriores ao mês atual; para renda ativa, balanço e
+       valor poupado, os meses com pelo menos 3 serviços pagos na Escala) */
+    const acc = c.vars.map(() => [0, 0]);
+    for (let m = 0; m <= 11; m++) {
+      if (q.y * 12 + m > now.getFullYear() * 12 + now.getMonth()) break;
+      const x = month(q.y, m), atual = q.y === now.getFullYear() && m === now.getMonth();
+      c.vars.forEach((sp, j) => { if (EV_REL[sp.t] ? evOpen(sp, q.y, m) : atual) return; const v = evVal(sp, x); if (v !== null && v !== undefined) { acc[j][0] += v; acc[j][1]++; } });
+    }
+    inc.push(c.vars.map(() => q.cur));
     return acc.map(a => a[1] ? a[0] / a[1] : null);
   });
   /* começa no primeiro período com algum dado (os dados começam em jan/2024) */
@@ -50,8 +61,10 @@ function evCompute(c) {
   const raw = c.vars.map((sp, j) => vals.slice(s0).map(r => r[j] === undefined ? null : r[j]));
   const ser = c.vars.map((sp, j) => {
     const r = raw[j]; let base = null, bi = -1;
-    if (c.idx) { bi = r.findIndex(v => v !== null && v !== 0); base = bi >= 0 ? r[bi] : null; }
-    return { sp, nm: evName(sp), c: EV_COL[j], raw: r, v: c.idx ? r.map(v => v === null || base === null ? null : (v - base) / Math.abs(base) * 100) : r, bi };
+    if (c.idx) { bi = r.findIndex(v => v !== null); base = bi >= 0 ? r[bi] : null; }
+    /* base zero: a variação em % não existe; só o próprio 0 (e meses também zerados) aparecem */
+    const ix = v => v === null || base === null ? null : base === 0 ? (v === 0 ? 0 : null) : (v - base) / Math.abs(base) * 100;
+    return { sp, nm: evName(sp), c: EV_COL[j], raw: r, v: c.idx ? r.map(ix) : r, bi, z: c.idx && base === 0, inc: inc.slice(s0).map(a => a[j]) };
   });
   return { per, ser, idx: c.idx };
 }
@@ -74,7 +87,9 @@ function evTip(i) {
   const q = E.per[i], x = evX(i, E.per.length), right = x > 560;
   const rows = E.ser.map(s => {
     const r = s.raw[i], v = s.v[i];
-    const val = r === null ? '<span style="color:var(--mut)">sem dado</span>' : E.idx ? '<b>' + (v === null ? '—' : evIdx(v)) + '</b> <span style="color:var(--mut)">' + brl0(r) + '</span>' : '<b>' + brl0(r) + '</b>';
+    let val = r === null ? '<span style="color:var(--mut)">sem dado</span>' : E.idx ? '<b>' + (v === null ? '—' : evIdx(v)) + '</b> <span style="color:var(--mut)">' + brl0(r) + '</span>' : '<b>' + brl0(r) + '</b>';
+    if (r !== null && s.z && v === null) val = '<b>—</b> <span style="color:var(--mut)">' + brl0(r) + ' · base R$ 0</span>';
+    if (r !== null && s.inc[i] && !q.cur) val += ' <span style="color:#F9DE92">· em aberto</span>';
     return '<div class="row" style="gap:14px"><span class="ell" style="display:flex;align-items:center;gap:7px;color:var(--soft)">' + dot(s.c, 'width:8px;height:8px') + esc(s.nm) + '</span><span style="white-space:nowrap">' + val + '</span></div>';
   }).join('');
   const tabs = []; if (!q.ann) E.ser.forEach(s => { const t = EV_TAB[s.sp.t]; if (!tabs.some(z => z[0] === t[0])) tabs.push(t); });
@@ -112,12 +127,12 @@ function tabEvolucao() {
       for (let i = 1; i < n; i++) {
         const a = s.v[i - 1], b = s.v[i]; if (a === null || b === null) continue;
         const seg = 'M' + evX(i - 1, n).toFixed(1) + ' ' + Y(a).toFixed(1) + 'L' + evX(i, n).toFixed(1) + ' ' + Y(b).toFixed(1);
-        if (E.per[i].cur) dash += seg; else solid += seg;
+        if (s.inc[i] || s.inc[i - 1]) dash += seg; else solid += seg;
       }
       return (solid ? '<path d="' + solid + '" fill="none" stroke="' + s.c + '" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' : '') +
         (dash ? '<path d="' + dash + '" fill="none" stroke="' + s.c + '" stroke-width="2.25" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>' : '');
     }).join('');
-    const dots = E.ser.map(s => s.v.map((v, i) => v === null ? '' : '<i class="evd" style="left:' + (evX(i, n) / 10).toFixed(2) + '%;top:' + (Y(v) / EV_H * 100).toFixed(2) + '%;' + (E.per[i].cur ? 'background:#0B0E13;border:2px solid ' + s.c : 'background:' + s.c) + (n > 24 ? ';width:5px;height:5px' : '') + '"></i>').join('')).join('');
+    const dots = E.ser.map(s => s.v.map((v, i) => v === null ? '' : '<i class="evd" style="left:' + (evX(i, n) / 10).toFixed(2) + '%;top:' + (Y(v) / EV_H * 100).toFixed(2) + '%;' + (s.inc[i] ? 'background:#0B0E13;border:2px solid ' + s.c : 'background:' + s.c) + (n > 24 ? ';width:5px;height:5px' : '') + '"></i>').join('')).join('');
     const w = n === 1 ? 1000 : (1000 - 2 * EV_PX) / (n - 1);
     const hits = E.per.map((q, i) => '<div class="evh go" data-act="evm" data-v="' + i + '" role="button" tabindex="0" aria-label="' + esc(q.ann ? q.lab : MES[q.m] + ' ' + q.y) + '" style="left:' + Math.max(0, (evX(i, n) - w / 2) / 10).toFixed(2) + '%;width:' + (w / 10).toFixed(2) + '%"></div>').join('');
     const step = Math.ceil(n / 12);
@@ -129,7 +144,7 @@ function tabEvolucao() {
       '<div id="evline" class="evl" style="' + (pin !== null ? 'display:block;left:' + (evX(pin, n) / 10).toFixed(2) + '%' : '') + '"></div>' + dots + hits + (pin !== null ? evTip(pin) : '') + '</div>' +
       '<div class="evx">' + xl + '</div></div></div>' +
       '<div class="legend"><span style="color:var(--mut)">' + (c.idx ? '0 = primeiro mês com dado de cada variável · acima de 0 subiu, abaixo caiu' : c.per === '5a' ? 'média mensal de cada ano' : 'valores mensais em R$') + '</span>' +
-      (E.per.some(q => q.cur) ? '<span style="color:var(--mut);display:flex;align-items:center;gap:6px"><i style="width:18px;border-top:2px dashed var(--soft)"></i>' + (c.per === '5a' ? 'ano' : 'mês') + ' em andamento</span>' : '') + '</div>';
+      (E.ser.some(s => s.inc.some(Boolean)) ? '<span style="color:var(--mut);display:flex;align-items:center;gap:6px"><i style="width:18px;border-top:2px dashed var(--soft)"></i>' + (c.per === '5a' ? 'ano em andamento' : 'mês em aberto' + (c.vars.some(sp => EV_REL[sp.t]) ? ' (renda ativa: menos de 3 serviços pagos na Escala)' : '')) + '</span>' : '') + '</div>';
   }
   return '<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="h2">Evolução</h2>' + ctrl + '</div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:6px">' + chips + '</div>' + plot + '</section>';
@@ -149,7 +164,7 @@ function mEvo() {
   const t = M.lvl, others = c.vars.filter(v => v.t !== t).length, full = others + M.sel.length >= EV_MAX;
   const box = (k, txt) => { const on = M.sel.includes(k), dis = !on && full; return '<button data-act="evtg" data-v="' + esc(k) + '" aria-pressed="' + on + '" style="display:flex;align-items:center;gap:10px;min-height:38px;padding:6px 10px;border:0;border-radius:10px;background:' + (on ? '#1A2030' : 'transparent') + ';color:' + (dis ? 'var(--mut)' : 'var(--ink)') + ';text-align:left;width:100%;' + (dis ? 'cursor:not-allowed' : '') + '"><span style="flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid ' + (on ? '#8AB4FF' : 'var(--b3)') + ';background:' + (on ? '#8AB4FF' : 'transparent') + ';color:#0B0E13;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">' + (on ? '✓' : '') + '</span><span class="ell">' + esc(txt) + '</span></button>'; };
   let list;
-  if (t === 'blk') list = ['E', 'P', 'S'].map(k => box(k, BL[k][0])).join('');
+  if (t === 'blk') list = ['E', 'P', 'S', 'N'].map(k => box(k, BL[k][0])).join('');
   else if (t === 'cat') list = allCats().map(([cat]) => box(cat, cat)).join('');
   else list = allCats().filter(([, subs]) => subs.length).map(([cat, subs]) => '<div style="font-size:12px;color:var(--mut);padding:10px 10px 2px">' + esc(cat) + '</div>' + subs.map(s => box(s, s)).join('')).join('');
   const body = '<button class="ghost" data-act="evlvl" data-v="" style="align-self:flex-start">‹ Voltar</button>' +
