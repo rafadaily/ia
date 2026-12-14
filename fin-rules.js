@@ -5,7 +5,7 @@
    Retorna null para o que não é gasto (transferências próprias, aplicações, pagamento de fatura, entradas). */
 (function (root) {
   'use strict';
-  const EMPTY = () => ({ people: {}, exact: {}, rx: [], conv: null, redemix: null, self: null, groups: {}, display: [], extra: [] });
+  const EMPTY = () => ({ people: {}, exact: {}, rx: [], conv: null, redemix: null, self: null, groups: {}, display: [], own: [], extra: [] });
   let RS = EMPTY();
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
   /* pessoas: nome igual, ou nome cortado pelo banco (mínimo 18 letras) */
@@ -16,22 +16,25 @@
     return null;
   }
   const mk = a => { try { return a && a[0] ? new RegExp(a[0], a[1] || '') : null; } catch (e) { return null; } };
-  /* nomes: apelidos criados no app (cfg.nomes = [{ re, nm }]); valem antes dos nomes das regras */
+  /* nomes: apelidos criados no app (cfg.nomes = [{ re, nm }]); valem sobre o nome original e sobre o nome dado pelas regras */
   function load(seed, nomes) {
     const own = (Array.isArray(nomes) ? nomes : []).map(o => [mk([o.re, 'i']), o.nm]).filter(r => r[0] && r[1]);
     if (typeof seed === 'string') { try { seed = JSON.parse(seed); } catch (e) { seed = null; } }   // guardado como texto: o Firestore não aceita listas dentro de listas
-    if (!seed || seed.kind !== 'fin-rules') { RS = EMPTY(); RS.display = own; return; }
+    if (!seed || seed.kind !== 'fin-rules') { RS = EMPTY(); RS.own = own; return; }
     const redemix = mk(seed.redemix);
     RS = {
       people: Object.fromEntries(Object.entries(seed.people || {}).map(([k, v]) => [norm(k), v])), exact: seed.exact || {}, conv: mk(seed.conv), redemix, self: mk(seed.self), groups: seed.groups || {},
       rx: (seed.rx || []).map(r => [r[0], r[1], mk([r[2], r[3]])]).filter(r => r[2]),
-      display: own.concat((seed.display || []).map(r => [r[0] === '__REDEMIX__' ? redemix : mk([r[0], r[1]]), r[2]]).filter(r => r[0])),
+      display: (seed.display || []).map(r => [r[0] === '__REDEMIX__' ? redemix : mk([r[0], r[1]]), r[2]]).filter(r => r[0]), own,
       extra: seed.extraSubs || []
     };
   }
   const NOT_SPEND = /Pagamento de fatura|Aplicação|Resgate|RDB|CDB|Caixinha|Dinheiro guardado|Dinheiro resgatado|Rende F[aá]cil|Rendimento|Estorno de Pix|Devolução|criptomoedas/i;
   const COMPANY = /LTDA|\bS\/?A\b|S\.A|S A$|EIRELI|\bME\b|EPP|\d{2}\.\d{3}\.\d{3}|COMERCIO|SERVICOS|CREDITO|SEGUR|TECNOLOGIA|INSTITUTO|CLINICA|BANCO|PAGAMENTOS|HOTEIS/i;
-  function display(est) { for (const [r, n] of RS.display) if (r.test(est)) return n; return est; }
+  /* nome sem os apelidos do app (o que os apelidos usam como referência) */
+  function base(est) { for (const [r, n] of RS.display) if (r.test(est)) return n; return est; }
+  function display(est) { const b = base(est); for (const [r, n] of RS.own) if (r.test(est) || r.test(b)) return n; return b; }
+  const reExact = nm => '^' + String(nm).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$';
   /* estabelecimento a partir do texto do lançamento (IOF e estornos herdam o nome da compra) */
   function merchant(t) {
     const m = t.desc && t.desc.match(/^(?:IOF de volta de|IOF de|Estorno de|Crédito de)\s+"?([^"]+)"?$/);
@@ -68,5 +71,5 @@
     [['Outros', 'Saques em dinheiro'], ['Outros', 'Tarifas bancárias'], ['Outros', 'Pagamentos a pessoas'], ['Outros', 'IOF e ajustes'], ['Outros', 'A identificar']].forEach(r => add(r[0], r[1]));
     return Object.keys(C).sort((a, b) => a.localeCompare(b, 'pt')).map(c => [c, [...C[c]].sort((a, b) => a.localeCompare(b, 'pt'))]);
   }
-  root.FinRules = { load, classify, display, merchant, catList, get GROUPS() { return RS.groups; }, get CATLIST() { return catList(); }, get loaded() { return RS.rx.length > 0; } };
+  root.FinRules = { load, classify, display, base, reExact, merchant, catList, get GROUPS() { return RS.groups; }, get CATLIST() { return catList(); }, get loaded() { return RS.rx.length > 0; } };
 })(typeof window !== 'undefined' ? window : globalThis);
