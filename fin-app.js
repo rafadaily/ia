@@ -45,14 +45,14 @@ function goalLine(id, val, G, low) {
 const goalW = (val, G) => Math.max(0, Math.min(100, G.dir === 'up' ? val / (G.v[0] * 1.25) * 100 : val / (G.v[2] * 1.25) * 100));
 
 /* ---------- cabeçalho ---------- */
-const TABS = [['geral', 'Geral'], ['renda', 'Renda'], ['despesas', 'Despesas'], ['balanco', 'Balanço'], ['metas', 'Metas']];
+const TABS = [['geral', 'Geral'], ['renda', 'Renda'], ['despesas', 'Despesas'], ['balanco', 'Balanço'], ['metas', 'Metas'], ['evolucao', 'Evolução']];
 function header() {
   return '<header class="top">' +
     '<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><div class="brand"><div class="n">Rafael Alves</div><div class="s">Finanças</div></div>' +
     '<nav class="seg" aria-label="Abas">' + TABS.map(([v, n]) => '<a class="tb' + (S.tab === v ? ' on' : '') + '" href="#' + v + '" data-act="tab" data-v="' + v + '">' + n + '</a>').join('') + '</nav></div>' +
-    '<div class="nav" style="display:flex;align-items:center;gap:8px"><button class="btn" data-act="prev" aria-label="Mês anterior" style="width:44px;padding:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>' +
+    (S.tab === 'evolucao' ? '' : '<div class="nav" style="display:flex;align-items:center;gap:8px"><button class="btn" data-act="prev" aria-label="Mês anterior" style="width:44px;padding:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>' +
     '<h1>' + MES[S.m] + ' ' + S.y + '</h1>' +
-    '<button class="btn" data-act="next" aria-label="Próximo mês" style="width:44px;padding:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div>' +
+    '<button class="btn" data-act="next" aria-label="Próximo mês" style="width:44px;padding:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div>') +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;align-items:center"><a class="btn sm" href="./">Escala</a><button class="btn sm" data-act="import">Importar extrato</button><button class="btn sm pri" data-act="newtx">+ Lançamento</button></div>' +
     '<div style="flex-basis:100%;display:flex;justify-content:flex-end;margin-top:-8px"><span id="st" class="status"></span></div>' +
     '</header>';
@@ -542,7 +542,7 @@ function render() {
   const ae = document.activeElement;
   if (ae && ae.dataset && ae.dataset.in && $('app').contains(ae)) { renderLater = true; return; }
   renderLater = false;
-  const tab = { geral: tabGeral, renda: tabRenda, despesas: tabDespesas, balanco: tabBalanco, metas: tabMetas }[S.tab] || tabGeral;
+  const tab = { geral: tabGeral, renda: tabRenda, despesas: tabDespesas, balanco: tabBalanco, metas: tabMetas, evolucao: tabEvolucao }[S.tab] || tabGeral;
   let body;
   try { body = tab(); } catch (e) { console.error(e); body = '<div class="card" style="color:#F87171">Erro ao montar a tela: ' + esc(e.message) + '</div>'; }
   const empty = !Object.keys(D.tx).length && !Object.keys(PATM()).length;

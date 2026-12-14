@@ -97,18 +97,30 @@ td:first-child{text-align:left}
 .hm .c{height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
 .drop{border:1.5px dashed var(--b3);border-radius:14px;padding:22px;text-align:center;color:var(--soft);font-size:13.5px;cursor:pointer}
 .drop.on{border-color:#8AB4FF;background:rgba(138,180,255,.06)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 6px 0 10px;border-radius:999px;border:1px solid var(--b3);background:#0E121A;font-size:12.5px;color:var(--ink);white-space:nowrap;max-width:100%}
+.chip button{border:0;background:transparent;color:var(--mut);width:22px;height:22px;border-radius:50%;padding:0;flex:none}.chip button:hover{color:var(--ink);background:var(--b2)}
+.chip.add{border-style:dashed;color:var(--soft);padding:0 12px}button.chip.add:hover{color:var(--ink)}
+.evwrap{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}
+.evy{position:relative;height:300px}.evy span{position:absolute;right:0;transform:translateY(-50%);font-size:11px;color:var(--mut);white-space:nowrap}
+.evplot{position:relative}
+.evd{position:absolute;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-sizing:border-box}
+.evh{position:absolute;top:0;bottom:0;cursor:pointer;z-index:2;border-radius:6px}.evh:hover,.evh:focus-visible{background:rgba(138,180,255,.06)}
+.evl{position:absolute;top:0;bottom:0;border-left:1px dashed #8B95A7;display:none;pointer-events:none}
+.evx{position:relative;height:20px;margin-top:6px}.evx span{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--mut);white-space:nowrap}
+@media(max-width:560px){.evx .xo{display:none}.evwrap{grid-template-columns:52px minmax(0,1fr)}}
 .login{min-height:100vh;display:flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
 <div id="app"><div class="wrap"><div class="empty">Carregando suas finanças…</div></div></div>
 <div id="mr"></div>
-<script src="fin-rules.js?v=25"></script>
-<script src="fin-import.js?v=25"></script>
-<script src="fin-core.js?v=25"></script>
-<script src="fin-app.js?v=25"></script>
-<script src="fin-ui.js?v=25"></script>
-<script src="fin-nomes.js?v=25"></script>
+<script src="fin-rules.js?v=26"></script>
+<script src="fin-import.js?v=26"></script>
+<script src="fin-core.js?v=26"></script>
+<script src="fin-app.js?v=26"></script>
+<script src="fin-evo.js?v=26"></script>
+<script src="fin-ui.js?v=26"></script>
+<script src="fin-nomes.js?v=26"></script>
 <script src="atualizacao.js"></script>
 </body>
 </html>

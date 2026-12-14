@@ -19,7 +19,7 @@ const findTx = id => { for (const k of Object.keys(D.tx)) { const t = (D.tx[k].i
 
 function renderModal() {
   if (!M) { mr().innerHTML = ''; return; }
-  const f = { submeta: mSubmeta, faixas: mFaixas, cls: mCls, com: mCom, tx: mTx, newtx: mNewTx, import: mImport, saldos: mSaldos, aporte: mAporte }[M.k];
+  const f = { submeta: mSubmeta, faixas: mFaixas, cls: mCls, com: mCom, tx: mTx, newtx: mNewTx, import: mImport, saldos: mSaldos, aporte: mAporte, evo: mEvo }[M.k];
   mr().innerHTML = f ? f() : '';
   const first = mr().querySelector('[data-focus]'); if (first) first.focus();
 }
@@ -342,6 +342,7 @@ document.addEventListener('click', ev => {
     case 'ssave': saveSaldos(); break;
     case 'aptp': M.tp = v; renderModal(); break;
     case 'asave': saveAporte(); break;
+    default: if (/^ev/.test(a)) evoAct(a, v); break;
     case 'isave': {
       if (M.rules) { const rr = JSON.stringify(M.rules); setCfg(c => { c.seed = rr; }); }
       const r = M.res && M.res.docs.length ? applyImport(M.res.docs) : null;
