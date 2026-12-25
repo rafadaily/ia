@@ -1,11 +1,11 @@
-// RAFA.IA (Escala, Finanças e Treino) — service worker: sempre busca a versão mais nova no servidor.
+// RAFA.IA (Escala, Finanças, Treino e Saúde) — service worker: sempre busca a versão mais nova no servidor.
 // Cada arquivo do próprio site é conferido com o servidor a cada acesso (cache 'no-cache':
 // se não mudou, o servidor responde "304" e nada é baixado de novo). A cópia guardada só é
 // usada quando não há internet.
 // Treino: é usado na academia, então, se o servidor não responder em 2,5 s, abre a cópia guardada
 // e avisa a página para trocar pela versão nova quando ela chegar.
 const CACHE = 'rafa-ia-v2';
-const FIXOS = /\/treino\/[^/]+$/;                                  // fontes, ícones e Firebase: nomes com versão, não mudam
+const FIXOS = /\/(treino|saude)\/[^/]+$/;                          // fontes, ícones e bibliotecas: nomes com versão, não mudam
 const TREINO = /\/treino(\.html|\.json|-[a-z]+\.js)$/;
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', e => {

@@ -1,0 +1,17 @@
+{
+  "id": "./saude.html",
+  "name": "Rafael Alves · Saúde",
+  "short_name": "Saúde",
+  "description": "Alimentação, treinos, corpo e exames",
+  "start_url": "./saude.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B0E13",
+  "theme_color": "#0B0E13",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "saude/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "saude/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "saude/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

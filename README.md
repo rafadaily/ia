@@ -1,6 +1,6 @@
-# RAFA.IA · Escala, Finanças e Treino
+# RAFA.IA · Escala, Finanças, Treino e Saúde
 
-Apps pessoais: escala de plantões (`index.html`), finanças (`financas.html`) e treinos (`treino.html`).
+Apps pessoais: escala de plantões (`index.html`), finanças (`financas.html`), treinos (`treino.html`) e saúde (`saude.html`).
 Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 
 ## Treino
@@ -8,3 +8,10 @@ Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 - Tudo é gravado primeiro no aparelho e segue ao Firebase quando há internet: `data/treino-AAAA-MM` (registros) e `data/treino-cfg` (cargas de referência, exercícios mantidos ou criados, último dia de cada treino).
 - As calorias (Garmin) e a leitura de fotos e prints vêm do servidor pessoal na Cloudflare; a imagem não é guardada. Nenhuma chave fica neste repositório.
 - Ao mudar os arquivos `treino-*.js`, subir o `?v=` em `treino.html`. Arquivos da pasta `treino/` não mudam: conteúdo novo recebe nome novo.
+
+## Saúde
+- `saude-dados.js`: regras e contas (o conector usa uma cópia: ao mudar aqui, rodar `npm run regras` lá) · `saude-app.js`: base das telas · `saude-telas.js`: as seis abas · `saude-janelas.js`: janelas · `saude-sync.js`: conta, Firebase, histórico e Garmin · `saude-pdf.js`: relatório de exercícios.
+- Documentos em `data/`: `saude-AAAA-MM` (refeições, gasto e sono), `saude-cfg` (metas, faixas, plano, refeições salvas), `saude-corpo` (medidas), `saude-foto-…` (uma foto cada), `saude-lab` (exames, pressão, medicações) e `saude-hist-AAAA-MM` (histórico, com os valores de antes para desfazer). Lê a Escala (`m-AAAA-MM`) e o Treino (`treino-…`).
+- O PDF de exames é lido no próprio navegador; nada é enviado a outro lugar. Código de barras: consulta à base aberta Open Food Facts.
+- Pasta `saude/`: ícones, bibliotecas (jsPDF 4.2.1, PDF.js 6.5.438, ZXing 0.21.3), fontes do relatório e `taco-1.json` (Tabela Brasileira de Composição de Alimentos, TACO, 4ª edição, NEPA/UNICAMP: valores por 100 g). Conteúdo novo recebe nome novo.
+- Ao mudar os arquivos `saude-*.js`, subir o `?v=` em `saude.html` (o do `saude-pdf.js` fica em `saude-janelas.js`).
