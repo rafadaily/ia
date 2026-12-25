@@ -1076,6 +1076,15 @@ function loginScreen(msg) {
     e.preventDefault(); leave(a.href);
   });
   window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  // Só os documentos deste app: os dos outros (como fotos e exames do Saúde) não são baixados nem guardados aqui.
+  const soDaqui = (c, de, ate, op, f, er) => {
+    const id = firebase.firestore.FieldPath.documentId(); let a = null, b = null;
+    const vai = () => { if (a && b) f({ docs: a.docs.concat(b.exists ? [b] : []), size: a.size + (b.exists ? 1 : 0), metadata: { fromCache: a.metadata.fromCache || b.metadata.fromCache } }); };
+    const u1 = c.where(id, '>=', de).where(id, '<', ate).onSnapshot(op, s => { a = s; vai(); }, er), u2 = c.doc('settings').onSnapshot(op, s => { b = s; vai(); }, er);
+    return () => { u1(); u2(); };
+  };
+  const mh = /^#(20\d\d)-(0[1-9]|1[0-2])$/.exec(location.hash);   // aberta pelo Saúde em um mês
+  if (mh) { S.y = +mh[1]; S.m = mh[2] - 1; history.replaceState(null, '', location.pathname); }
   let unsub = null;
   firebase.auth().onAuthStateChanged(u => {
     if (unsub) { unsub(); unsub = null; }
@@ -1083,7 +1092,7 @@ function loginScreen(msg) {
     S.status = 'loading'; render();
     const timer = setTimeout(() => { if (S.status === 'loading') setStatus('slow'); }, 10000);
     col = fdb.collection('users').doc(u.uid).collection('data');
-    unsub = col.onSnapshot({ includeMetadataChanges: true }, snap => {
+    unsub = soDaqui(col, 'm-', 'm.', { includeMetadataChanges: true }, snap => {
       const months = {};
       snap.docs.forEach(doc => {
         if (doc.id === 'settings') { if (!pending.has('settings')) S.settings = normSettings(doc.data()); }

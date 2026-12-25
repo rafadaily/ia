@@ -433,6 +433,13 @@ const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; 
     e.preventDefault(); leave(a.href);
   });
   window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  // Só os documentos deste app: os dos outros (como fotos e exames do Saúde) não são baixados nem guardados aqui.
+  const soDaqui = (c, de, ate, op, f, er) => {
+    const id = firebase.firestore.FieldPath.documentId(); let a = null, b = null;
+    const vai = () => { if (a && b) f({ docs: a.docs.concat(b.exists ? [b] : []), size: a.size + (b.exists ? 1 : 0), metadata: { fromCache: a.metadata.fromCache || b.metadata.fromCache } }); };
+    const u1 = c.where(id, '>=', de).where(id, '<', ate).onSnapshot(op, s => { a = s; vai(); }, er), u2 = c.doc('settings').onSnapshot(op, s => { b = s; vai(); }, er);
+    return () => { u1(); u2(); };
+  };
   let un = [];
   firebase.auth().onAuthStateChanged(u => {
     un.forEach(f => f()); un = [];
@@ -443,7 +450,7 @@ const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; 
     E = base.collection('data');
     let lastE = null;
     const useFallback = () => { F = { doc: id => E.doc('fin-' + id) }; FP = ''; if (lastE) lastE.docs.forEach(doc => { if (doc.id.startsWith('fin-')) ingest(doc.id.slice(4), doc.data()); }); D.finOk = true; flush(); soon(); };
-    un.push(E.onSnapshot(snap => {
+    un.push(soDaqui(E, 'fin-', 'm.', {}, snap => {
       lastE = snap;
       snap.docs.forEach(doc => {
         const id = doc.id;
