@@ -1,8 +1,12 @@
-// RAFA.IA (Escala e Finanças) — service worker: sempre busca a versão mais nova no servidor.
+// RAFA.IA (Escala, Finanças e Treino) — service worker: sempre busca a versão mais nova no servidor.
 // Cada arquivo do próprio site é conferido com o servidor a cada acesso (cache 'no-cache':
 // se não mudou, o servidor responde "304" e nada é baixado de novo). A cópia guardada só é
 // usada quando não há internet.
+// Treino: é usado na academia, então, se o servidor não responder em 2,5 s, abre a cópia guardada
+// e avisa a página para trocar pela versão nova quando ela chegar.
 const CACHE = 'rafa-ia-v2';
+const FIXOS = /\/treino\/[^/]+$/;                                  // fontes, ícones e Firebase: nomes com versão, não mudam
+const TREINO = /\/treino(\.html|\.json|-[a-z]+\.js)$/;
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -10,11 +14,26 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (FIXOS.test(url.pathname)) { e.respondWith(caches.match(req.url).then(r => r || daRede(req))); return; }
+  if (TREINO.test(url.pathname)) { e.respondWith(comPrazo(e, req)); return; }
+  e.respondWith(daRede(req).catch(() => guardada(req)));
+});
+function daRede(req) {
+  return fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
     if (res.redirected && req.mode === 'navigate') return Response.redirect(res.url, 302);
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req.url, copy)); }
     return res;
-  }).catch(() => caches.match(req.url, { ignoreSearch: false }).then(r => r || caches.match(req.url, { ignoreSearch: true }))));
-});
+  });
+}
+const guardada = req => caches.match(req.url, { ignoreSearch: false }).then(r => r || caches.match(req.url, { ignoreSearch: true }));
+async function comPrazo(e, req) {
+  const copia = await caches.match(req.url), rede = daRede(req);
+  if (!copia) return rede.catch(() => guardada(req));
+  const r = await Promise.race([rede.catch(() => null), new Promise(ok => setTimeout(ok, 2500))]);
+  if (r && r.ok) return r;
+  const v = x => x.headers.get('etag') || x.headers.get('last-modified'), antes = v(copia);
+  e.waitUntil(rede.then(async n => { if (n.ok && v(n) !== antes) (await self.clients.matchAll({ type: 'window' })).forEach(c => c.postMessage('versao-nova')); }).catch(() => {}));
+  return copia;
+}
