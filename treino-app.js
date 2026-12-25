@@ -270,7 +270,7 @@ let chaveAberto = '';
 function render() {
   const tpl = document.createElement('template');
   const semConta = conta === false && !(L && emUso());
-  let h = semConta ? login() : !L ? '<div class="pg" data-k="espera"></div>' : (TELAS[st.tela] || TELAS.inicio)();
+  let h = semConta ? login() : !L ? '<div class="pg" data-k="espera" style="align-items:center;justify-content:center"><img src="treino/icon-192.png" width="84" height="84" alt="Abrindo o Treino" style="border-radius:20px"></div>' : (TELAS[st.tela] || TELAS.inicio)();
   if (L && !semConta && st.tela === 'inicio' && toast && Date.now() - toast.t0 < 4000) h += `<div role="status" data-k="toast" style="position:absolute;left:16px;right:16px;top:calc(var(--pt) - 4px);z-index:8;min-height:58px;border-radius:14px;background:#17422B;border:1px solid #1E6B3F;color:#B6F3CD;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px;text-align:center;line-height:1.25">${svg(20, 24, 2.6, '<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<span>${toast.off ? esc(toast.n) + ' salvo: segue ao Saúde quando houver internet' : esc(toast.n) + ' enviado ao Saúde'}</span></div>`;
   tpl.innerHTML = h.replace(/>\s*\n\s*</g, '><');
   morph($('app'), tpl.content);

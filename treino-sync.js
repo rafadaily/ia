@@ -82,7 +82,7 @@ window.Sync = (() => {
   (() => {
     if (typeof firebase === 'undefined') { if (!L) { conta = false; msgLogin = 'Abra com internet para entrar pela primeira vez.'; } render(); return; }
     firebase.initializeApp(FIREBASE_CONFIG); auth = firebase.auth();
-    const db = firebase.firestore(); try { db.settings({ ignoreUndefinedProperties: true }); } catch (e) {}
+    const db = firebase.firestore(); try { db.settings({ ignoreUndefinedProperties: true, merge: true }); } catch (e) {}
     auth.onAuthStateChanged(u => {
       un.forEach(f => f()); un = []; col = null;
       if (!u) { conta = false; render(); return; }
