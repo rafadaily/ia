@@ -18,7 +18,7 @@ const Loja = {
   },
   grava() { if (!L) return; L.em = Date.now(); try { localStorage.setItem('treino:uid', L.uid); localStorage.setItem(this.chave(L.uid), JSON.stringify(L)); } catch (e) {} }
 };
-let L = null, st = ZERO_ST(), toast = null, foto = null, entrando = false, msgLogin = '', conta = null;   // conta: null = ainda conferindo o login
+let L = null, st = ZERO_ST(), toast = null, foto = null, leitura = '', entrando = false, msgLogin = '', conta = null;   // conta: null = ainda conferindo o login
 
 function usar(uid) {   // abre os dados da conta neste aparelho
   L = Loja.abre(uid); st = L.st;
@@ -164,8 +164,8 @@ ${st.nx ? novoEx() : ''}${st.conf ? folha('Encerrar treino', `<h2 class="rg" sty
   },
   corrida() {
     const op = (a, ic, t) => `<button class="cx" style="min-height:176px;background:#0E121A;border-radius:16px" data-a="${a}">${svg(64, 48, 2.2, I[ic], '#F0A6CA')}<span style="font-weight:600;line-height:1.25">${t}</span></button>`;
-    return `<div class="pg" data-k="corrida">${cab('Caminhada / Corrida')}<section class="card"><h2 class="d" style="font-size:18px">Por imagem</h2>${foto ? `<button data-a="amplia" aria-label="Ampliar a imagem" style="height:232px;border-radius:16px;background:#05070A;border:1px solid #2C3445;overflow:hidden;display:block"><img src="${foto}" alt="Imagem escolhida" style="width:100%;height:100%;object-fit:contain;display:block"></button><button class="btn" style="min-height:44px" data-a="trocaImg">Trocar imagem</button>` : `<div class="g2">${op('camera', 'camera', 'Tirar foto')}${op('galeria', 'imagem', 'Enviar imagem')}</div>`}</section>
-<section class="card"><h2 class="d" style="font-size:18px">Manual</h2><div class="g2"><label class="fld"><span>Distância (km)</span><input class="inp" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0,00" value="${esc(st.dist)}" data-i="dist"></label><label class="fld"><span>Tempo (min:s)</span><input class="inp" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="00:00" value="${esc(st.tempo)}" data-i="tempo"></label></div></section>
+    return `<div class="pg" data-k="corrida">${cab('Caminhada / Corrida')}<section class="card"><h2 class="d" style="font-size:18px">Por imagem</h2>${foto ? `<button data-a="amplia" aria-label="Ampliar a imagem" style="height:232px;border-radius:16px;background:#05070A;border:1px solid #2C3445;overflow:hidden;display:block;position:relative"><img src="${foto}" alt="Imagem escolhida" style="width:100%;height:100%;object-fit:contain;display:block">${leitura === 'lendo' ? '<span class="lendo" role="status"><i></i>Lendo a imagem…</span>' : ''}</button><button class="btn" style="min-height:44px" data-a="trocaImg">Trocar imagem</button>` : `<div class="g2">${op('camera', 'camera', 'Tirar foto')}${op('galeria', 'imagem', 'Enviar imagem')}</div>`}</section>
+<section class="card"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><h2 class="d" style="font-size:18px;white-space:nowrap">${leitura === 'ok' || leitura === 'conferir' ? 'Lido da imagem' : 'Manual'}</h2>${AVISO_IMG[leitura] ? `<span role="status" style="font-size:13px;color:#F9DE92;text-align:right">${AVISO_IMG[leitura]}</span>` : ''}</div><div class="g2"><label class="fld"><span>Distância (km)</span><input class="inp" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0,00" value="${esc(st.dist)}" data-i="dist"></label><label class="fld"><span>Tempo (min:s)</span><input class="inp" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="00:00" value="${esc(st.tempo)}" data-i="tempo"></label></div></section>
 <button class="btn pri" id="segue" style="margin-top:auto;flex:none" aria-disabled="${!okCorrida()}" data-a="segueCorrida">Continuar</button>${st.amplia && foto ? `<div class="ov" style="align-items:center;background:#05070A" role="dialog" aria-modal="true" aria-label="Imagem ampliada" data-a="reduz"><img src="${foto}" alt="Imagem escolhida" style="width:100%;height:100%;object-fit:contain;padding:var(--pt) 0 var(--pb)"></div>` : ''}</div>`;
   },
   outro() {
@@ -186,6 +186,7 @@ ${tp === 'mus' && r.ex.length ? `<section class="card" style="gap:0;padding:4px 
 ${st.desc ? folha('Descartar atividade', `<h2 class="d" style="font-size:20px;text-align:center">Descartar esta atividade?</h2><div class="g2" style="gap:10px"><button class="btn" data-a="fechaDesc">Voltar</button><button class="btn" style="background:#A92B2B;border-color:#A92B2B;color:#fff" data-a="descarta">Descartar</button></div>`, 'fechaDesc') : ''}${st.pk ? rodas() : ''}</div>`;
   }
 };
+const AVISO_IMG = { conferir: 'Confira os números', nada: 'Não encontrei os números', falha: 'Não consegui ler agora', off: 'Sem internet para ler' };
 const okCorrida = () => T.num(st.dist) > 0 && T.segundos(st.tempo) > 0;
 const okOutro = () => !!st.ativ.trim() && T.mm(st.oIni) !== null && +st.oDur > 0;
 const sugestoes = () => ['Remada', 'Ciclismo', 'Funcional'].map(n => `<button data-a="sug" data-v="${n}" style="min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;${st.ativ === n ? 'background:#242B38;border:1px solid #6B7690;color:#E8ECF2' : 'background:#0E121A;border:1px solid #2C3445;color:#B4BCCB'}">${n}</button>`).join('');
@@ -291,7 +292,24 @@ setInterval(() => {
 }, 250);
 
 /* ---------- ações ---------- */
-function fechaFoto() { if (foto) URL.revokeObjectURL(foto); foto = null; st.amplia = false; }
+function fechaFoto() { if (foto) URL.revokeObjectURL(foto); foto = null; leitura = ''; st.amplia = false; }
+/* foto da esteira ou print: reduz no aparelho (e tira a localização), manda ler e preenche os campos vazios */
+async function leFoto(url) {
+  if (navigator.onLine === false) { leitura = 'off'; return render(); }
+  leitura = 'lendo'; render(); let r = null;
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    r = await Sync.leImagem(await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85)));
+  } catch (e) { console.warn('Treino: leitura da imagem', e && e.message); }
+  if (foto !== url) return;   // trocou ou fechou a imagem enquanto lia
+  leitura = !r ? 'falha' : !r.km && !r.seg ? 'nada' : r.conferir || !r.km || !r.seg ? 'conferir' : 'ok';
+  const o = {}; if (r && r.km && !st.dist) o.dist = r.km.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+  if (r && r.seg && !st.tempo) o.tempo = T.p2(Math.floor(r.seg / 60)) + ':' + T.p2(r.seg % 60);
+  S(o);
+}
 const novoFim = (tp, o) => ({ tp, id: novoId(Date.now()), d: hoje(), ...o });
 const A = {
   ir(v) { S(v === 'musculacao' && st.ses ? { tela: 'treino' } : v === 'outro' ? { tela: v, oIni: st.oIni || T.hora() } : { tela: v }); },
@@ -331,7 +349,7 @@ const A = {
   fechaConf() { S({ conf: false }); },
   encerra() { S({ tela: 'fim', conf: false, fim: novoFim('mus', { a: st.ses.h, b: T.hora(), d: T.dia(st.ses.t0) }) }); garminJa(); },
   camera() { $('cam').click(); }, galeria() { $('gal').click(); },
-  trocaImg() { fechaFoto(); S({}); }, amplia() { S({ amplia: true }); }, reduz() { S({ amplia: false }); },
+  trocaImg() { const lida = leitura === 'ok' || leitura === 'conferir'; fechaFoto(); S(lida ? { dist: '', tempo: '' } : {}); }, amplia() { S({ amplia: true }); }, reduz() { S({ amplia: false }); },
   segueCorrida() { if (okCorrida()) { S({ tela: 'fim', fim: novoFim('corrida') }); garminJa(); } },
   sug(v) { S({ ativ: v }); },
   segueOutro() { if (okOutro()) { S({ tela: 'fim', fim: novoFim('outro') }); garminJa(); } },
@@ -390,7 +408,7 @@ app.addEventListener('keydown', ev => {
 });
 // ao sair de um campo: redesenha e desfaz o deslocamento que o teclado do iPhone deixa na página
 app.addEventListener('focusout', () => setTimeout(() => { const el = document.activeElement; if (el && el.nodeName === 'INPUT') return; window.scrollTo(0, 0); if (L) S({}); }, 60));
-['cam', 'gal'].forEach(id => $(id).addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return; fechaFoto(); foto = URL.createObjectURL(f); S({ tela: 'corrida' }); }));
+['cam', 'gal'].forEach(id => $(id).addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return; fechaFoto(); foto = URL.createObjectURL(f); S({ tela: 'corrida' }); leFoto(foto); }));
 window.addEventListener('pagehide', () => Loja.grava());
 document.addEventListener('visibilitychange', () => { if (document.hidden) Loja.grava(); else render(); });
 window.addEventListener('online', render); window.addEventListener('offline', render);

@@ -58,6 +58,9 @@ h1,h2{margin:0}
 .st3 button{height:50px;border:0;background:transparent;font-size:22px}
 .ck{appearance:none;-webkit-appearance:none;display:block;margin:0;width:26px;height:26px;border-radius:8px;background:#0E121A;border:1.5px solid #4D566A}
 .ck:checked{background:#8AB4FF;border-color:#8AB4FF}
+.lendo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(5,7,10,.66);font-weight:600}
+.lendo i{width:20px;height:20px;border-radius:50%;border:2.5px solid #3A4356;border-top-color:#F0A6CA;animation:gira .9s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
 @media(hover:hover){.cx:hover{border-color:#3A4356}.cx.on:hover{border-color:#8AB4FF}}
 /* telas baixas (celular deitado): a página rola em vez de apertar */
 @media(max-height:560px){.pg{overflow-y:auto}.cx{flex:none;min-height:190px}.rol.li{flex:none;max-height:none;overflow:visible;-webkit-mask-image:none!important;mask-image:none!important}}
@@ -71,12 +74,12 @@ h1,h2{margin:0}
 <div class="tr" id="app"></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="gal" accept="image/*" hidden>
-<script src="treino-dados.js?v=2"></script>
-<script src="treino-app.js?v=2"></script>
+<script src="treino-dados.js?v=3"></script>
+<script src="treino-app.js?v=3"></script>
 <script src="treino/fb-app-10.14.1.js"></script>
 <script src="treino/fb-auth-10.14.1.js"></script>
 <script src="treino/fb-firestore-10.14.1.js"></script>
-<script src="treino-sync.js?v=2"></script>
+<script src="treino-sync.js?v=3"></script>
 <script src="atualizacao.js"></script>
 </body>
 </html>

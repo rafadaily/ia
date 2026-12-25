@@ -1,4 +1,4 @@
-/* Rafael Alves · Treino — conta Google, Firebase e calorias do Garmin.
+/* Rafael Alves · Treino — conta Google, Firebase, calorias do Garmin e leitura de imagens.
    Tudo é gravado primeiro no aparelho; daqui segue ao Firebase quando houver internet.
    Registros: users/{conta}/data/treino-AAAA-MM   Cargas e preferências: users/{conta}/data/treino-cfg */
 'use strict';
@@ -14,7 +14,7 @@ const FIREBASE_CONFIG = {
 const SERVIDOR = 'https://conector.dr-rafaeldourado.workers.dev';
 
 window.Sync = (() => {
-  const s = { erro: '', lento: false, garmin: '', entrar, envia, calorias };
+  const s = { erro: '', lento: false, garmin: '', entrar, envia, calorias, leImagem };
   let auth = null, col = null, un = [], enviando = false, buscando = false, ultima = 0, repete = null;
 
   /* fila do aparelho → Firebase (repetir um envio não duplica nada: cada registro tem o próprio número) */
@@ -57,6 +57,13 @@ window.Sync = (() => {
       Loja.grava(); envia();
     } catch (e) { s.garmin = s.garmin || 'falha'; }
     finally { buscando = false; render(); }
+  }
+
+  /* distância e tempo lidos na imagem pelo servidor (a imagem não é guardada) */
+  async function leImagem(jpeg) {
+    if (!auth || !auth.currentUser || !jpeg) return null;
+    const r = await fetch(SERVIDOR + '/treino/imagem', { method: 'POST', headers: { authorization: 'Bearer ' + await auth.currentUser.getIdToken(), 'content-type': 'image/jpeg' }, body: jpeg, cache: 'no-store', signal: AbortSignal.timeout(40000) });
+    return r.ok ? r.json() : null;
   }
 
   async function entrar() {
