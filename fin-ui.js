@@ -65,7 +65,7 @@ async function saveFaixas() {
       months.forEach(k => { g.months[k] = v; }); years.forEach(k => { g.years[k] = v; });
     }
   });
-  if (id === 'renda' && !M.sem) {   // mesmas faixas da Escala: grava nas configurações dela
+  if (id === 'renda' && !M.sem) {   // mesmas faixas da Agenda: grava nas configurações dela
     const gs = JSON.parse(JSON.stringify(D.escSet.goals || {})); gs.months = gs.months || {}; gs.years = gs.years || {};
     months.forEach(k => { gs.months[k] = { g: v[0], y: v[1], r: v[2] }; }); years.forEach(k => { gs.years[k] = { g: v[0], y: v[1], r: v[2] }; });
     D.escSet.goals = gs; S.ver++;
@@ -423,7 +423,7 @@ const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; 
   try { fdb.settings({ ignoreUndefinedProperties: true }); } catch (e) {}
   try { fdb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
 
-  // Troca entre Escala e Finanças: libera o banco local antes de sair (no iPhone, a página anterior
+  // Troca entre Agenda e Finanças: libera o banco local antes de sair (no iPhone, a página anterior
   // podia continuar presa ao banco e a nova abria em branco) e recarrega se o navegador voltar de cache.
   const leave = href => { Promise.race([fdb.terminate().catch(() => {}), new Promise(r => setTimeout(r, 800))]).then(() => location.assign(href)); };
   document.addEventListener('click', e => {
@@ -466,7 +466,7 @@ const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; 
       snap.docs.forEach(doc => ingest(doc.id, doc.data()));
       D.finOk = true; soon(); flush(); loadCdi();
     }, err => {
-      if (err && err.code === 'permission-denied') { useFallback(); loadCdi(); }   // regras do Firestore só liberam a coleção da Escala
+      if (err && err.code === 'permission-denied') { useFallback(); loadCdi(); }   // regras do Firestore só liberam a coleção da Agenda
       else { S.status = 'error'; render(); }
     }));
   });

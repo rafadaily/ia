@@ -1,5 +1,5 @@
 /* Rafael Alves · Finanças — dados e cálculos.
-   Renda ativa: valores efetivamente recebidos na Escala. Despesas: lançamentos importados dos extratos e faturas.
+   Renda ativa: valores efetivamente recebidos na Agenda. Despesas: lançamentos importados dos extratos e faturas.
    Patrimônio e renda passiva: extratos das contas. Tudo salvo no Firestore, na conta Google do usuário. */
 'use strict';
 const MES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -17,9 +17,9 @@ const sgn = (n, d = 1) => (n >= 0 ? '+' : '−') + Math.abs(n).toLocaleString('p
 const kf = n => (n / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const kmil = v => 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil';
 const digits = s => Number(String(s || '').replace(/\D/g, '')) || 0;
-const escLink = '<a class="esc" href="' + ESCALA_URL + '">Escala</a>';
+const escLink = '<a class="esc" href="' + ESCALA_URL + '">Agenda</a>';
 
-/* serviços da Escala (mesmas cores) */
+/* serviços da Agenda (mesmas cores) */
 const SV = {
   rd: { name: 'Rede D’Or', c: '#FF7A6B' }, hm: { name: 'Hospital Municipal', short: 'Municipal', c: '#F5C542' }, rbd: { name: 'RBD', c: '#3DDC84' }, hsi: { name: 'Hospital Santa Izabel', short: 'Santa Izabel', c: '#4F8DF7' },
   pt: { name: 'Português', c: '#FB923C' }, mat: { name: 'Maternidade', c: '#E879F9' }, cid: { name: 'Cidade', c: '#22D3EE' }, met: { name: 'Metropolitano', c: '#8B5CF6' },
@@ -82,7 +82,7 @@ function tierOf(id, y, m, val) {
 }
 const txColor = t => t === null ? 'color:var(--ink)' : 'color:' + TX[t];
 
-/* ---------- Escala: renda ativa e horas ---------- */
+/* ---------- Agenda: renda ativa e horas ---------- */
 function escMonth(y, m) {
   const mo = D.esc['m-' + ymk(y, m)] || {};
   const real = mo.real || {}, by = {}, hrs = {};
@@ -171,7 +171,7 @@ function month(y, m) {
 }
 /* meses com algum dado, para as médias e os anos */
 function yearsWithData() {
-  /* anos com pelo menos um mês completo (renda da Escala e despesas com cartão) */
+  /* anos com pelo menos um mês completo (renda da Agenda e despesas com cartão) */
   const ys = new Set();
   Object.keys(D.tx).forEach(k => ys.add(+k.slice(3, 7)));
   return [...ys].filter(y => y >= 2023 && y <= now.getFullYear()).filter(y => { for (let m = 0; m < 12; m++) { const x = month(y, m); if (x.ativa !== null && x.desp !== null) return true; } return false; }).sort();

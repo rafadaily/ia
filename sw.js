@@ -1,4 +1,4 @@
-// RAFA.IA (Escala, Finanças, Treino e Saúde) — service worker: sempre busca a versão mais nova no servidor.
+// RAFA.IA (Agenda, Finanças, Treino e Saúde) — service worker: sempre busca a versão mais nova no servidor.
 // Cada arquivo do próprio site é conferido com o servidor a cada acesso (cache 'no-cache':
 // se não mudou, o servidor responde "304" e nada é baixado de novo). A cópia guardada só é
 // usada quando não há internet.

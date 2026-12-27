@@ -1,4 +1,4 @@
-// RAFA.IA — mantém Escala e Finanças sempre na versão mais nova publicada.
+// RAFA.IA — mantém Agenda e Finanças sempre na versão mais nova publicada.
 // 1) Registra o service worker (que agora sempre confere com o servidor antes de usar cópia).
 // 2) Ao abrir e sempre que o app volta para a tela, confere se algum arquivo da página mudou
 //    no servidor; se mudou, recarrega sozinho (espera fechar janela aberta, campo em edição

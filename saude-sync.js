@@ -1,7 +1,7 @@
 /* Rafael Alves · Saúde — conta Google, Firebase, histórico e dados do Garmin.
    Documentos em users/{conta}/data: saude-AAAA-MM (refeições, sono e gasto), saude-cfg (metas, plano, refeições salvas),
-   saude-corpo, saude-lab, saude-foto-{id}, saude-hist-AAAA-MM (histórico) e saude-exe-AAAA-MM (exercícios, em comum com a Escala: regras em exercicios.js).
-   Lê também a Escala (m-AAAA-MM) e o Treino. */
+   saude-corpo, saude-lab, saude-foto-{id}, saude-hist-AAAA-MM (histórico) e saude-exe-AAAA-MM (exercícios, em comum com a Agenda: regras em exercicios.js).
+   Lê também a Agenda (m-AAAA-MM) e o Treino. */
 'use strict';
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyBHKimiW25czdXMVLgg4NErrLmvvOTl1XM',

@@ -26,7 +26,7 @@ const vDia = d => R.valoresDia(mesS(d), d, R.noturno(mesE(soma(d, -1)), soma(d, 
 const aberto = d => d >= hoje();
 const fx = (k, d) => R.fxDe(cfg(), k, d);
 const medL = () => R.medidas(corpo());
-const exDoc = d => doc(EX.doc(d)), exDia = (d, T = treinos(0)) => EX.dia(d, exDoc(d), T, hoje());   // exercícios de um dia: planejados aqui ou na Escala e feitos no Treino
+const exDoc = d => doc(EX.doc(d)), exDia = (d, T = treinos(0)) => EX.dia(d, exDoc(d), T, hoje());   // exercícios de um dia: planejados aqui ou na Agenda e feitos no Treino
 const limSem = () => st.aba === 'treinos' ? soma(R.segunda(hoje()), 182) : R.segunda(hoje());          // em Treinos, dá para planejar as próximas 26 semanas
 
 /* ---------- peças ---------- */

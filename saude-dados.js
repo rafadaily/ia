@@ -60,7 +60,7 @@ const SAUDE = (() => {
   const r1 = n => Math.round(n * 10) / 10;
   const refeicao = o => { const t = somar(o.it); return { ...o, k: Math.round(t.k), p: r1(t.p), c: r1(t.c), f: r1(t.f) }; };
 
-  /* ---------- Escala: serviços do dia e plantão noturno ---------- */
+  /* ---------- Agenda: serviços do dia e plantão noturno ---------- */
   const SERV = { rd: 'Rede D’Or', hm: 'Municipal', rbd: 'RBD', hsi: 'Santa Izabel', aula: 'Aula', estudo: 'Estudo', pt: 'Português', mat: 'Maternidade', cid: 'Cidade', met: 'Metropolitano', sab: 'Sabin', sf: 'Simões Filho', fbc: 'FBC' };
   const ents = (doc, d) => ((doc && doc.entries) || []).filter(e => e && !e.rep && e.d === +d.slice(8) && SERV[e.svc]);
   const escalaDia = (doc, d) => { const o = { M: 0, T: 1, N: 2 }, l = ents(doc, d).sort((a, b) => o[a.slot] - o[b.slot]).map(e => (e.kind === 'pn' || e.kind === 'cin' ? '☾ ' : '') + SERV[e.svc]); return l.length ? [...new Set(l)] : ['Folga']; };

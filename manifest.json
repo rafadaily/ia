@@ -1,7 +1,7 @@
 {
-  "name": "Rafael Alves · Escala",
+  "name": "Rafael Alves · Agenda",
   "short_name": "Rafael Alves",
-  "description": "Escala de plantões, horas e faturamento",
+  "description": "Agenda de plantões, horas e faturamento",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

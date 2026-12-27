@@ -1,7 +1,7 @@
-/* Rafael Alves · Exercícios — regras em comum da Escala e do Saúde (sem tela e sem rede).
+/* Rafael Alves · Exercícios — regras em comum da Agenda e do Saúde (sem tela e sem rede).
    Documentos data/saude-exe-AAAA-MM:
      it.{id}  = { id, d, p, tp, wk?, n?, min, s?, sf?, sit? }   dia, período (M, T, N), tipo, treino, nome, minutos, série e fim da série, situação (1 feito, 2 não feito)
-     ord.{dia + período} = ordem das caixas daquele quadro na Escala; o que vem depois de '|' fica no fim do turno
+     ord.{dia + período} = ordem das caixas daquele quadro na Agenda; o que vem depois de '|' fica no fim do turno
    O que foi feito no app Treino (data/treino-AAAA-MM) é encontrado na hora de mostrar: nada é copiado. */
 'use strict';
 const EXERCICIOS = (() => {

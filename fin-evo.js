@@ -17,7 +17,7 @@ function evoCfg() {
   return { vars: Array.isArray(e.vars) ? e.vars.slice(0, EV_MAX) : [{ t: 'ativa' }, { t: 'desp' }, { t: 'bal' }], per: EV_PER.some(p => p[0] === e.per) ? e.per : '12', idx: !!e.idx };
 }
 function setEvo(fn) { U.evPin = null; setCfg(c => { const e = Object.assign({}, evoCfg()); fn(e); c.evo = e; }); }
-/* renda ativa, balanço e valor poupado: mês fechado = valor líquido recebido de pelo menos 3 serviços na Escala */
+/* renda ativa, balanço e valor poupado: mês fechado = valor líquido recebido de pelo menos 3 serviços na Agenda */
 const EV_REL = { ativa: 1, bal: 1, poup: 1 };
 const evPaid = (y, m) => Object.values(escMonth(y, m).by).filter(v => v > 0).length;
 const evOpen = (sp, y, m) => !!EV_REL[sp.t] && evPaid(y, m) < 3;
@@ -44,7 +44,7 @@ function evCompute(c) {
   const vals = per.map(q => {
     if (!q.ann) { const x = month(q.y, q.m); inc.push(c.vars.map(sp => q.cur || evOpen(sp, q.y, q.m))); return c.vars.map(sp => evVal(sp, x)); }
     /* ano: média dos meses fechados (no ano corrente, os anteriores ao mês atual; para renda ativa, balanço e
-       valor poupado, os meses com pelo menos 3 serviços pagos na Escala) */
+       valor poupado, os meses com pelo menos 3 serviços pagos na Agenda) */
     const acc = c.vars.map(() => [0, 0]);
     for (let m = 0; m <= 11; m++) {
       if (q.y * 12 + m > now.getFullYear() * 12 + now.getMonth()) break;
@@ -143,7 +143,7 @@ function tabEvolucao() {
       '<div id="evline" class="evl" style="' + (pin !== null ? 'display:block;left:' + (evX(pin, n) / 10).toFixed(2) + '%' : '') + '"></div>' + dots + hits + (pin !== null ? evTip(pin) : '') + '</div>' +
       '<div class="evx">' + xl + '</div></div></div>' +
       '<div class="legend"><span style="color:var(--mut)">' + (c.idx ? '0 = primeiro mês com valor de cada variável · acima de 0 subiu, abaixo caiu' : c.per === '5a' ? 'média mensal de cada ano' : 'valores mensais em R$') + '</span>' +
-      (E.ser.some(s => s.inc.some(Boolean)) ? '<span style="color:var(--mut);display:flex;align-items:center;gap:6px"><i style="width:18px;border-top:2px dashed var(--soft)"></i>' + (c.per === '5a' ? 'ano em andamento' : 'mês em aberto' + (c.vars.some(sp => EV_REL[sp.t]) ? ' (renda ativa: menos de 3 serviços pagos na Escala)' : '')) + '</span>' : '') + '</div>';
+      (E.ser.some(s => s.inc.some(Boolean)) ? '<span style="color:var(--mut);display:flex;align-items:center;gap:6px"><i style="width:18px;border-top:2px dashed var(--soft)"></i>' + (c.per === '5a' ? 'ano em andamento' : 'mês em aberto' + (c.vars.some(sp => EV_REL[sp.t]) ? ' (renda ativa: menos de 3 serviços pagos na Agenda)' : '')) + '</span>' : '') + '</div>';
   }
   return '<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="h2">Evolução</h2>' + ctrl + '</div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:6px">' + chips + '</div>' + plot + '</section>';

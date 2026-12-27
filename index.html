@@ -14,7 +14,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<title>Rafael Alves — Escala</title>
+<title>Rafael Alves — Agenda</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -178,11 +178,11 @@ th:first-child,td:first-child{text-align:left}
 </style>
 </head>
 <body>
-<div id="app"><div class="wrap"><div class="empty">Carregando sua escala…</div></div></div>
+<div id="app"><div class="wrap"><div class="empty">Carregando sua agenda…</div></div></div>
 <div id="mr"></div>
 <div id="ts" aria-live="polite"></div>
 <script src="enderecos.js?v=1"></script>
-<script src="exercicios.js?v=2"></script>
+<script src="exercicios.js?v=3"></script>
 <script>
 {
 /* ---------- constantes ---------- */
@@ -498,7 +498,7 @@ function header() {
   const [t,c] = statusText();
   return '<header class="top">' +
     '<div class="brand"><img src="icones/escala-192.png" width="44" height="44" alt="">' +
-    '<div><div class="n">Rafael Alves</div><div class="s">Escala</div></div></div>' +
+    '<div><div class="n">Rafael Alves</div><div class="s">Agenda</div></div></div>' +
     '<div class="nav"><button class="ib" data-act="prev" aria-label="Anterior">‹</button><h1>' + title + '</h1><button class="ib" data-act="next" aria-label="Próximo">›</button><button class="btn" data-act="today">Hoje</button></div>' +
     '<div class="acts"><div class="seg" role="tablist">' + [['mes','Mês'],['lista','Lista'],['ano','Ano']].map(([v,n]) => '<button data-act="view" data-v="' + v + '" class="' + (S.view === v ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
     '<a class="btn" href="' + ENDERECO('financas') + '" style="color:inherit;text-decoration:none">Finanças</a><button class="btn" data-act="more">Valores padrão</button>' +
@@ -521,7 +521,7 @@ function kpis(st) {
 /* ---------- exercícios no calendário ---------- */
 const iso = (y, m, d) => y + '-' + pad(m+1) + '-' + pad(d);
 const regsDe = d => Object.values((S.tre[d.slice(0,7)] || {}).itens || {});
-/* o que não foi feito no dia sai da Escala (continua guardado: se for marcado como feito depois, volta ao mesmo lugar) */
+/* o que não foi feito no dia sai da Agenda (continua guardado: se for marcado como feito depois, volta ao mesmo lugar) */
 const exesDia = (y, m, d) => { const k = iso(y, m, d); return EX.dia(k, S.exe[EX.doc(k)], regsDe(k)).filter(e => e.sit !== 2); };
 const exesMes = (y, m) => Array.from({ length: dim(y,m) }, (_, i) => exesDia(y, m, i+1)).flat();
 const FEITO = '<svg width="11" height="11" viewBox="0 0 14 14" role="img" aria-label="Feito"><circle cx="7" cy="7" r="7" fill="#22C55E"/><path d="M4 7.2l2.1 2.1L10.2 5" fill="none" stroke="#062012" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -912,7 +912,7 @@ const diaTxt = d => { const [y, m, x] = d.split('-').map(Number); return WD[new 
 function salvaExe() {
   const f = M, min = durDe(f), d = iso(f.y, f.m, f.d); if (!(min > 0)) { const i = document.querySelector('[data-in="durx"]'); if (i) i.focus(); return; }
   if (!f.id && f.rec !== 'none' && !recDates().length) return;
-  const o = { id:f.id, d, p:f.per, tp:f.ex, wk:f.wk, n:f.exn, min, rec:f.rec, ate:f.until }, ops = EX.salva(o, f.antes, () => 1);   // pela Escala, dia que já passou entra como feito
+  const o = { id:f.id, d, p:f.per, tp:f.ex, wk:f.wk, n:f.exn, min, rec:f.rec, ate:f.until }, ops = EX.salva(o, f.antes, () => 1);   // pela Agenda, dia que já passou entra como feito
   M = null; S.y = f.y; S.m = f.m; renderModal(); gravaExe(ops, (f.id ? 'Exercício alterado: ' : 'Exercício: ') + EX.nome(o) + ', ' + diaTxt(d) + (ops.length > 1 && !f.id ? ' e mais ' + (ops.length - 1) : ''));
 }
 function cancelaExe(todos) {
@@ -1031,8 +1031,8 @@ function clearGoal() {
 
 /* ---------- backup ---------- */
 async function exportBackup() {
-  const data = JSON.stringify({ app:'RAFA.IA · Escala', version:1, exportedAt: new Date().toISOString(), settings: S.settings, months: S.months, exercicios: S.exe }, null, 1);
-  const name = 'rafa-ia-escala-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  const data = JSON.stringify({ app:'RAFA.IA · Agenda', version:1, exportedAt: new Date().toISOString(), settings: S.settings, months: S.months, exercicios: S.exe }, null, 1);
+  const name = 'rafa-ia-agenda-backup-' + new Date().toISOString().slice(0,10) + '.json';
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); return; } catch (e) {}
   try { await navigator.clipboard.writeText(data); flash('Backup copiado para a área de transferência (download indisponível aqui).'); } catch (e) { flash('Não foi possível exportar neste dispositivo.'); }
 }
@@ -1199,7 +1199,7 @@ function confirmLogout() { return true; }
 function loginScreen(msg) {
   document.getElementById('app').innerHTML = '<div class="wrap" style="min-height:100vh;display:flex;align-items:center;justify-content:center"><div class="sh" style="text-align:center;align-items:center;max-width:380px">' +
     '<img src="icones/escala-192.png" width="84" height="84" alt="" style="border-radius:20px">' +
-    '<div><div class="brand"><div style="margin:0 auto"><div class="n">Rafael Alves</div><div class="s">Escala</div></div></div></div>' +
+    '<div><div class="brand"><div style="margin:0 auto"><div class="n">Rafael Alves</div><div class="s">Agenda</div></div></div></div>' +
     '<button class="btn pri" id="glogin" style="justify-content:center;width:100%;height:48px">Entrar com Google</button>' +
     (msg ? '<div class="msg" style="width:100%">' + esc(msg) + '</div>' : '') + '</div></div>';
   document.getElementById('glogin').onclick = async () => {
@@ -1217,7 +1217,7 @@ function querTreinos(y, m) {
   const k = y + '-' + pad(m+1); if (!col || unTre[k] || k < '2026-12' || k > EX.hoje().slice(0,7)) return;
   unTre[k] = col.doc('treino-' + k).onSnapshot(x => { const n = x.exists ? x.data() : null; if (JSON.stringify(n) === JSON.stringify(S.tre[k] || null)) return; S.tre[k] = n; render(); }, () => {});
 }
-let diaAberto = EX.hoje(); setInterval(() => { const h = EX.hoje(); if (h !== diaAberto) { diaAberto = h; if (col) render(); } }, 30000);   // virou o dia: o que não foi feito sai da Escala
+let diaAberto = EX.hoje(); setInterval(() => { const h = EX.hoje(); if (h !== diaAberto) { diaAberto = h; if (col) render(); } }, 30000);   // virou o dia: o que não foi feito sai da Agenda
 (() => {
   if (typeof firebase === 'undefined') { S.status = 'error'; render(); return; }
   firebase.initializeApp(FIREBASE_CONFIG);
@@ -1225,7 +1225,7 @@ let diaAberto = EX.hoje(); setInterval(() => { const h = EX.hoje(); if (h !== di
   try { fdb.settings({ ignoreUndefinedProperties: true }); } catch (e) {}
   try { fdb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
 
-  // Troca entre Escala e Finanças: libera o banco local antes de sair (no iPhone, a página anterior
+  // Troca entre Agenda e Finanças: libera o banco local antes de sair (no iPhone, a página anterior
   // podia continuar presa ao banco e a nova abria em branco) e recarrega se o navegador voltar de cache.
   const leave = href => { Promise.race([fdb.terminate().catch(() => {}), new Promise(r => setTimeout(r, 800))]).then(() => location.assign(href)); };
   document.addEventListener('click', e => {
