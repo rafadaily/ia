@@ -21,8 +21,8 @@ self.addEventListener('fetch', e => {
   e.respondWith(daRede(req).catch(() => guardada(req)));
 });
 function daRede(req) {
-  return fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
-    if (res.redirected && req.mode === 'navigate') return Response.redirect(res.url, 302);
+  // Página aberta que manda para outro endereço (ex.: a de outro app): quem segue é o navegador, porque daqui só se busca o próprio site.
+  return fetch(req.url, { cache: 'no-cache', credentials: 'same-origin', redirect: req.mode === 'navigate' ? 'manual' : 'follow' }).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req.url, copy)); }
     return res;
   });
