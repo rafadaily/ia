@@ -1,7 +1,7 @@
 /* Rafael Alves · Exercícios — regras em comum da Escala e do Saúde (sem tela e sem rede).
    Documentos data/saude-exe-AAAA-MM:
      it.{id}  = { id, d, p, tp, wk?, n?, min, s?, sf?, sit? }   dia, período (M, T, N), tipo, treino, nome, minutos, série e fim da série, situação (1 feito, 2 não feito)
-     ord.{dia + período} = ordem das caixas daquele quadro na Escala
+     ord.{dia + período} = ordem das caixas daquele quadro na Escala; o que vem depois de '|' fica no fim do turno
    O que foi feito no app Treino (data/treino-AAAA-MM) é encontrado na hora de mostrar: nada é copiado. */
 'use strict';
 const EXERCICIOS = (() => {
@@ -30,6 +30,12 @@ const EXERCICIOS = (() => {
   const periodo = r => { let h = parseInt(inicio(r), 10); if (isNaN(h) && r.em) { const x = new Date(r.em); if (!isNaN(x) && hoje(x) === r.d) h = x.getHours(); } return isNaN(h) || h < 12 ? 'M' : h < 18 ? 'T' : 'N'; };
   const deReg = r => { const tp = { mus: 'mus', boxe: 'box', corrida: 'car' }[r.tp] || 'out'; return { tp, wk: tp === 'mus' && WK[r.wk] ? r.wk : undefined, n: tp === 'out' ? r.nome : undefined, min: r.min || (r.seg ? Math.round(r.seg / 60) : 0), p: periodo(r) }; };
 
+  /* lugar de uma caixa no turno: a ordem que ele arrastou; sem ela, o treino feito na segunda metade do turno vai para o fim */
+  const VAO = '|', META = { M: 9, T: 15, N: 21 };
+  const tarde = e => { if (!e.reg || periodo(e.reg) !== e.p) return false; const h = parseInt(inicio(e.reg), 10); return !isNaN(h) && h >= META[e.p]; };
+  const pos = (l, id, fim) => { const L = Array.isArray(l) ? l : [], i = L.indexOf(id), g = L.indexOf(VAO); return i >= 0 ? i : fim ? 2e6 : g >= 0 ? g - 0.5 : 1e6; };
+  const noFim = (l, id, fim) => { const L = Array.isArray(l) ? l : [], i = L.indexOf(id), g = L.indexOf(VAO); return i >= 0 ? g >= 0 && i > g : !!fim; };
+
   /* tudo o que há em um dia. Cada treino feito é ligado ao planejado do mesmo tipo (na musculação, um treino vale pelo outro);
      o que não estava planejado entra como feito, e o que passou do dia sem ser feito fica como não feito. */
   function dia(d, dc, regs, h = hoje()) {
@@ -40,9 +46,8 @@ const EXERCICIOS = (() => {
     const l = it.map(e => { const q = par.get(e.id); return q ? { ...e, wk: q.x.wk, n: q.x.n, min: q.x.min || e.min, sit: 1, sit0: e.sit, plan: true, reg: q.r } : { ...e, sit0: e.sit, sit: e.sit === 1 || e.sit === 2 ? e.sit : d < h ? 2 : 0, plan: true, reg: null }; })
       .concat(R.filter(q => !q.ok).map(q => ({ ...q.x, id: q.r.id, d, sit: 1, plan: false, reg: q.r })));
     const O = (dc && dc.ord) || {};
-    return l.sort((a, b) => OP[a.p] - OP[b.p] || pos(O[d + a.p], a.id) - pos(O[d + b.p], b.id));
+    return l.sort((a, b) => OP[a.p] - OP[b.p] || pos(O[d + a.p], a.id, tarde(a)) - pos(O[d + b.p], b.id, tarde(b)));
   }
-  const pos = (l, id) => { const i = Array.isArray(l) ? l.indexOf(id) : -1; return i < 0 ? 1e6 : i; };
   /* dia sem exercício: Repouso se o anterior teve exercício; senão, Sedentarismo. De hoje em diante, o planejado conta como feito. */
   const vazio = anterior => anterior.some(e => e.sit !== 2) ? 'Repouso' : 'Sedentarismo';
 
@@ -70,6 +75,6 @@ const EXERCICIOS = (() => {
   function poe(dc, p, v) { const o = { ...(dc || {}) }; let x = o; for (let i = 0; i < p.length - 1; i++) x = x[p[i]] = { ...(obj(x[p[i]]) ? x[p[i]] : {}) }; if (v == null) delete x[p[p.length - 1]]; else x[p[p.length - 1]] = v; return o; }
   const pega = (dc, p) => p.reduce((x, k) => obj(x) ? x[k] : undefined, dc);
 
-  return { TP, WK, EST, DUR, PER, COR, soma, valida, hoje, doc, novoId, durTxt, nome, itens, dia, vazio, pos, datas, salva, cancela, poe, pega };
+  return { TP, WK, EST, DUR, PER, COR, soma, valida, hoje, doc, novoId, durTxt, nome, itens, dia, vazio, VAO, pos, noFim, tarde, datas, salva, cancela, poe, pega };
 })();
 if (typeof module !== 'undefined') module.exports = EXERCICIOS;

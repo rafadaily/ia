@@ -5,11 +5,12 @@ Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 
 ## Símbolos
 - Escala e Finanças: pasta `icones/` (com os desenhos em SVG) · Treino e Saúde: pastas `treino/` e `saude/` · `dashboard/`: símbolo dos quatro quadrados, guardado para o futuro Dashboard.
+- `icon-*.png` e `apple-touch-icon.png` na raiz: endereço antigo, com o símbolo da Escala, para quem ainda o tiver guardado.
 - Cada app tem a própria ficha de instalação: `manifest.json` (Escala), `financas.json`, `treino.json` e `saude.json`.
 
 ## Exercícios (Escala, Saúde e Treino)
 - `exercicios.js`: regras em comum da Escala e do Saúde. Ao mudar, subir o `?v=` em `index.html` e em `saude.html`.
-- Planejados em `data/saude-exe-AAAA-MM` (`it`: exercícios, `ord`: ordem das caixas de cada período na Escala). Os feitos vêm dos registros do Treino (`data/treino-AAAA-MM`) e são ligados aos planejados na hora de mostrar.
+- Planejados em `data/saude-exe-AAAA-MM` (`it`: exercícios, `ord`: ordem das caixas de cada período na Escala; depois de `|`, fim do turno). Os feitos vêm dos registros do Treino (`data/treino-AAAA-MM`) e são ligados aos planejados na hora de mostrar.
 - Não feito no dia: fica como falta no Saúde e some da Escala. Cancelado: some dos dois. Data passada: pela Escala entra como feito; pelo Saúde, só se marcado.
 - Turnos de 3h (RBD e prescrição noturna do HSI) e exercícios aparecem em uma linha no calendário.
 

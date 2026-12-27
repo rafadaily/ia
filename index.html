@@ -81,7 +81,7 @@ button{cursor:pointer}
 .chip.fina{flex:0 0 auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:4px;height:22px;padding:0 5px;white-space:nowrap;line-height:1.3;font-size:clamp(10px,calc((100cqw - 28px) / 7),11.5px)}
 .chip.fina b{font-size:inherit;line-height:inherit;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}.chip.fina span{flex:none}.chip.fina svg{flex:none;margin-left:auto}
 .chip.exe{background:#65245A;color:#F7CBEC;border:0}
-.c.var .chip{cursor:grab}.chip.arr{cursor:grabbing;box-shadow:0 0 0 2px #E8ECF2;position:relative;z-index:2}
+.c.var .chip,.add~.chip.fina,.chip.fina:has(~.add){cursor:grab}.chip.arr{cursor:grabbing;box-shadow:0 0 0 2px #E8ECF2;position:relative;z-index:2}
 .mos{display:flex;flex-direction:column;align-items:flex-start}
 .mos button{display:inline-flex;align-items:center;gap:10px;height:30px;padding:0;border:0;background:transparent;font-size:13.5px;color:var(--mut);white-space:nowrap}.mos button.on{color:var(--ink)}
 .mos svg{flex:none}
@@ -181,7 +181,7 @@ th:first-child,td:first-child{text-align:left}
 <div id="app"><div class="wrap"><div class="empty">Carregando sua escala…</div></div></div>
 <div id="mr"></div>
 <div id="ts" aria-live="polite"></div>
-<script src="exercicios.js?v=1"></script>
+<script src="exercicios.js?v=2"></script>
 <script>
 {
 /* ---------- constantes ---------- */
@@ -556,7 +556,7 @@ function calendar() {
         if (merged && sl === 'T') return;
         const slots = merged && sl === 'M' ? ['M','T'] : [sl];
         const cx = [];                                             // caixas do quadro: exercícios, turnos e eventos
-        xs.filter(e => slots.includes(e.p)).forEach(e => cx.push([e.id, chipExe(e)]));
+        xs.filter(e => slots.includes(e.p)).forEach(e => cx.push([e.id, chipExe(e), EX.tarde(e)]));
         es.filter(e => slots.includes(e.slot) && passa(e)).forEach(e => {
           const meta = e.rep ? 'repassado' : isAcad(e) ? acadName(e) : (e.value ? brl0(e.value) : ''), f1 = fina(e);
           const lab = chipLabel(e) + (e.rep ? ' → ' + e.rep : '');
@@ -566,8 +566,11 @@ function calendar() {
           cx.push([k.id, '<button class="chip" style="background:#3A1B33;color:#F7C6DE;border:1px solid transparent" data-act="mark" data-id="' + esc(k.id) + '" data-ord="' + esc(k.id) + '"><b>' + esc(k.desc || 'Evento') + '</b></button>']);
         });
         const chave = iso(y, m, d) + sl, ord = ((S.exe[EX.doc(chave)] || {}).ord || {})[chave];
-        let inner = cx.map((c, i) => [c, EX.pos(ord, c[0]), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(c => c[0][1]).join('');
+        cx.forEach((c, i) => { c.pos = EX.pos(ord, c[0], c[2]); c.i = i; }); cx.sort((a, b) => a.pos - b.pos || a.i - b.i);
+        const junta = f => cx.filter(c => f === EX.noFim(ord, c[0], c[2])).map(c => c[1]).join('');
+        let inner = junta(false);                                  // início do turno; depois do espaço livre, o fim do turno
         if (slots.length === 1) inner += '<button class="add" data-act="new" data-d="' + d + '" data-slot="' + sl + '" aria-label="Adicionar em ' + d + ', ' + SLN[sl] + '">+</button>';
+        inner += junta(true);
         h += '<div class="c ' + cls + (slots.length > 1 ? ' span' : '') + (cx.length > 1 ? ' var' : '') + '" data-cel="' + chave + '" style="grid-column:' + col + ';grid-row:' + (r+2) + (slots.length > 1 ? ' / span 2' : '') + '">' + inner + '</div>';
       });
     }
@@ -584,16 +587,17 @@ function listView() {
   mo.entries.filter(pass).forEach(e => {
     if (!e.rep) { n++; hrs += entryHours(e); if (!isAcad(e)) gross += e.value || 0; }
     const per = e.kind === 'pd' ? 'Manhã + Tarde' : SLN[e.slot];
-    rows.push({ d:e.d, o:so[e.slot], html: cel
+    rows.push({ d:e.d, o:so[e.slot], id:e.id, html: cel
       ? linha(e, 'edit', '', SV[e.svc].c, chipLabel(e) + (e.rep ? ' → ' + e.rep : ''), per.toLowerCase(), esc(e.rep ? 'repassado' : isAcad(e) ? acadName(e) : e.value ? brl0(e.value) : '—'))
       : '<tr class="click" data-act="edit" data-id="' + esc(e.id) + '" tabindex="0"><td class="nw">' + dia(e.d) + '</td><td>' + per + '</td>' +
         '<td><span style="display:inline-flex;align-items:center;gap:8px"><span class="dot" style="background:' + SV[e.svc].c + '"></span>' + esc(chipLabel(e, true)) + '</span></td>' +
         '<td' + (e.topic ? ' title="Tema: ' + esc(e.topic) + '"' : '') + '>' + esc(e.svc === 'estudo' ? 'Estudo · ' + fmtH(e.hours || 2) : e.svc === 'aula' ? 'Aula · ' + (e.place || '') : isAcad(e) ? acadName(e) : KS[e.kind]) + (e.rep ? ' · repassado → ' + esc(e.rep) : '') + '</td>' +
         '<td class="nw" style="text-align:right">' + (isAcad(e) || !e.value ? '—' : brl(e.value)) + '</td></tr>' }); });
   if (S.mostra.exe && todos) exesMes(y, m).forEach(e => { const d = +e.d.slice(8), dur = EX.durTxt(e.min), ok = e.sit === 1 ? FEITO : '';
-    rows.push({ d, o:so[e.p], html: cel ? linha({ id:e.id, d }, 'exe', ' data-d="' + e.d + '"', EX.COR.ponto, EX.nome(e), SLN[e.p].toLowerCase(), dur + ok)
+    rows.push({ d, o:so[e.p], id:e.id, fim: EX.tarde(e), html: cel ? linha({ id:e.id, d }, 'exe', ' data-d="' + e.d + '"', EX.COR.ponto, EX.nome(e), SLN[e.p].toLowerCase(), dur + ok)
       : '<tr class="click" data-act="exe" data-id="' + esc(e.id) + '" data-d="' + e.d + '" tabindex="0"><td class="nw">' + dia(d) + '</td><td>' + SLN[e.p] + '</td><td><span style="display:inline-flex;align-items:center;gap:8px"><span class="dot" style="background:' + EX.COR.ponto + '"></span>' + esc(EX.nome(e)) + '</span></td><td>Exercício físico</td><td class="nw" style="text-align:right"><span style="display:inline-flex;align-items:center;gap:8px">' + ok + dur + '</span></td></tr>' }); });
-  rows.sort((a,b) => a.d - b.d || a.o - b.o);
+  const lug = r => { const k = iso(y, m, r.d) + 'MTN'[r.o]; return EX.pos(((S.exe[EX.doc(k)] || {}).ord || {})[k], r.id, r.fim); };
+  rows.sort((a,b) => a.d - b.d || a.o - b.o || lug(a) - lug(b));
   const fb = (v, label) => '<button type="button" class="opt pl' + (lf.svc === v ? ' on' : '') + '" data-act="lf" data-k="svc" data-v="' + v + '">' + label + '</button>';
   const tudo = todos && S.mostra.trab && S.mostra.acad && S.mostra.exe, bar = mostrarHtml('lin') + '<div class="opts" role="group" aria-label="Filtrar por serviço" style="margin-bottom:14px">' + fb('all','Todos os serviços') + HORD.concat(LEGACY.filter(sv => mo.entries.some(e => e.svc === sv))).map(sv => fb(sv, sv === 'hsi' ? 'HSI' : SV[sv].name)).join('') + '</div>' +
     (!todos ? '<div class="note" style="font-size:12.5px;color:var(--soft);margin-bottom:14px">' + n + ' lançamento' + (n === 1 ? '' : 's') + ' · ' + fmtH(hrs) + (PAID.includes(lf.svc) && S.mostra.trab ? ' · bruto ' + brl(gross) + ' · líquido ' + brl(gross * rateFor(y, m, lf.svc, mo)) : '') + '</div>' : '');
@@ -1077,20 +1081,22 @@ app.addEventListener('click', ev => {
   else if (a === 'hol') { const d = +t.dataset.d, inf = dayMarks(S.y,S.m)[d] || {}; if (inf.builtin) { M = { type:'hol', y:S.y, m:S.m, d, name:inf.builtin }; renderModal(); } }
 });
 app.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('tr[data-act]')) { ev.preventDefault(); ev.target.click(); }
-  if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && ev.target.matches('.c.var .chip')) { const b = ev.target, c = b.parentElement, o = ev.key === 'ArrowUp' ? b.previousElementSibling : b.nextElementSibling; ev.preventDefault(); if (!o || !o.dataset.ord) return; c.insertBefore(b, ev.key === 'ArrowUp' ? o : o.nextSibling); const id = b.dataset.ord; guardaOrdem(c); const n = [...document.querySelectorAll('.chip')].find(x => x.dataset.ord === id); if (n) n.focus(); } });
-/* ---------- ordem das caixas de um mesmo período: arrastar (no celular, segurar e arrastar) ---------- */
+  if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && ev.target.matches('.c .chip') && solta(ev.target)) { const b = ev.target, c = b.parentElement, o = ev.key === 'ArrowUp' ? b.previousElementSibling : b.nextElementSibling; ev.preventDefault(); if (!o) return; c.insertBefore(b, ev.key === 'ArrowUp' ? o : o.nextSibling); const id = b.dataset.ord; guardaOrdem(c); const n = [...document.querySelectorAll('.chip')].find(x => x.dataset.ord === id); if (n) n.focus(); } });
+/* ---------- ordem das caixas de um mesmo período: arrastar (no celular, segurar e arrastar).
+   As de uma linha também vão para o início ou o fim do turno, mesmo sozinhas: passam do espaço livre (.add) ---------- */
 let arr = null, semClique = false;
-const caixasDe = c => [...c.children].filter(x => x.dataset.ord), meio = x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; };
-function guardaOrdem(c) { const k = c.dataset.cel; gravaExe([{ doc: EX.doc(k), p: ['ord', k], v: caixasDe(c).map(x => x.dataset.ord) }]); }
+const lugar = x => x.dataset.ord || (x.classList.contains('add') ? EX.VAO : ''), caixasDe = c => [...c.children].filter(lugar), ordemDe = c => caixasDe(c).map(lugar), meio = x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; };
+function guardaOrdem(c) { const k = c.dataset.cel; gravaExe([{ doc: EX.doc(k), p: ['ord', k], v: ordemDe(c) }]); }
+const solta = b => b.parentElement.querySelectorAll('.chip').length > 1 || (b.classList.contains('fina') && !!b.parentElement.querySelector('.add'));   // pode ser arrastada
 function pegaCaixa() { arr.on = true; arr.b.classList.add('arr'); try { arr.b.setPointerCapture(arr.id); } catch (e) {} }
 function soltaCaixa(vale) {
   const a = arr; if (!a) return; clearTimeout(a.t); arr = null; if (!a.on) return;
   a.b.classList.remove('arr'); semClique = true; setTimeout(() => { semClique = false; }, 60);
-  if (vale && caixasDe(a.c).map(x => x.dataset.ord).join() !== a.antes) guardaOrdem(a.c); else render();
+  if (vale && ordemDe(a.c).join() !== a.antes) guardaOrdem(a.c); else render();
 }
 app.addEventListener('pointerdown', ev => {
-  const b = ev.button ? null : ev.target.closest('.c.var .chip'); if (!b || arr) return; const c = b.parentElement;
-  arr = { b, c, id: ev.pointerId, x: ev.clientX, y: ev.clientY, on: false, antes: caixasDe(c).map(x => x.dataset.ord).join() };
+  const b = ev.button ? null : ev.target.closest('.c .chip'); if (!b || arr || !solta(b)) return; const c = b.parentElement;
+  arr = { b, c, id: ev.pointerId, x: ev.clientX, y: ev.clientY, on: false, antes: ordemDe(c).join() };
   if (ev.pointerType !== 'mouse') arr.t = setTimeout(() => { if (arr) pegaCaixa(); }, 350);
 });
 addEventListener('pointermove', ev => {
