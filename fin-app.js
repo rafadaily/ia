@@ -224,7 +224,7 @@ function tabRenda() {
     '<section class="card" style="flex:1 1 340px"><h2 class="h2">Evolução da renda passiva</h2>' +
     '<div style="display:grid;grid-template-columns:repeat(' + pas.length + ',minmax(0,1fr));gap:5px;align-items:end;height:150px;border-bottom:1px solid var(--b2)" role="img" aria-label="Rendimentos mensais">' + pas.map(q => '<div title="' + q.l + '/' + q.y + ': ' + (q.z.passiva !== null ? brl0(q.z.passiva) : 'sem extrato') + '" style="background:' + PASS_C + ';border-radius:3px 3px 1px 1px;height:' + ((q.z.passiva || 0) / pmax * 100).toFixed(1) + '%"></div>').join('') + '</div>' +
     '<div style="display:grid;grid-template-columns:repeat(' + pas.length + ',minmax(0,1fr));gap:5px;font-size:10.5px;color:var(--mut);text-align:center">' + pas.map(q => '<span class="ell">' + q.l + '</span>').join('') + '</div>' +
-    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" class="num">' + exBox('Valor investido', p ? brl0(p.total) : '—') + exBox('Média 12 meses · % a.m.', pcts.length ? pc(pcts.reduce((a, b) => a + b, 0) / pcts.length, 2) : '—') + '</div></section></div>';
+    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" class="num">' + exBox('Valor investido', p ? brl0(p.total) : '—') + exBox('Média anual (% a.m.)', pcts.length ? pc(pcts.reduce((a, b) => a + b, 0) / pcts.length, 2) : '—') + '</div></section></div>';
   return h;
 }
 
