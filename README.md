@@ -8,6 +8,13 @@ Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 - `icon-*.png` e `apple-touch-icon.png` na raiz: endereço antigo, com o símbolo da Escala, para quem ainda o tiver guardado.
 - Cada app tem a própria ficha de instalação: `manifest.json` (Escala), `financas.json`, `treino.json` e `saude.json`.
 
+## Endereços
+- Original: `rafadaily.github.io/ia` (Escala na raiz; `financas.html`, `saude.html` e `treino.html`). Continua funcionando.
+- Um por app, na Cloudflare: `escala.`, `financas.` e `saude.` + `dr-rafaeldourado.workers.dev`. O Safari guarda um só símbolo por endereço, então cada app precisa do seu.
+- `enderecos/worker.js` atende os três e busca os arquivos sempre no site publicado aqui: não é preciso publicar de novo na Cloudflare quando os apps mudam.
+- `enderecos.js`: links de um app para o outro. Usar `ENDERECO('escala')` etc., nunca o caminho direto.
+- Endereço novo precisa estar em Firebase › Authentication › Settings › Authorized domains e em `SITES`, no conector.
+
 ## Exercícios (Escala, Saúde e Treino)
 - `exercicios.js`: regras em comum da Escala e do Saúde. Ao mudar, subir o `?v=` em `index.html` e em `saude.html`.
 - Planejados em `data/saude-exe-AAAA-MM` (`it`: exercícios, `ord`: ordem das caixas de cada período na Escala; depois de `|`, fim do turno). Os feitos vêm dos registros do Treino (`data/treino-AAAA-MM`) e são ligados aos planejados na hora de mostrar.

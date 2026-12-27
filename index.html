@@ -181,6 +181,7 @@ th:first-child,td:first-child{text-align:left}
 <div id="app"><div class="wrap"><div class="empty">Carregando sua escala…</div></div></div>
 <div id="mr"></div>
 <div id="ts" aria-live="polite"></div>
+<script src="enderecos.js?v=1"></script>
 <script src="exercicios.js?v=2"></script>
 <script>
 {
@@ -500,7 +501,7 @@ function header() {
     '<div><div class="n">Rafael Alves</div><div class="s">Escala</div></div></div>' +
     '<div class="nav"><button class="ib" data-act="prev" aria-label="Anterior">‹</button><h1>' + title + '</h1><button class="ib" data-act="next" aria-label="Próximo">›</button><button class="btn" data-act="today">Hoje</button></div>' +
     '<div class="acts"><div class="seg" role="tablist">' + [['mes','Mês'],['lista','Lista'],['ano','Ano']].map(([v,n]) => '<button data-act="view" data-v="' + v + '" class="' + (S.view === v ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
-    '<a class="btn" href="financas.html" style="color:inherit;text-decoration:none">Finanças</a><button class="btn" data-act="more">Valores padrão</button>' +
+    '<a class="btn" href="' + ENDERECO('financas') + '" style="color:inherit;text-decoration:none">Finanças</a><button class="btn" data-act="more">Valores padrão</button>' +
     '<button class="btn pri" data-act="new">+ Novo</button><button class="btn" data-act="logout" title="Sair da conta" aria-label="Sair da conta">Sair</button></div>' +
     '<div style="flex-basis:100%;display:flex;justify-content:flex-end;margin-top:-8px"><span id="st" class="status ' + c + '">' + esc(t) + '</span></div>' +
     '</header>';
@@ -791,7 +792,7 @@ function renderModal() {
   let h = '';
   if (M.type === 'form') h = formHtml();
   else if (M.type === 'reg') { const e = M.e, [y, m, d] = e.d.split('-').map(Number), li = (a, b) => '<div class="vrow" style="min-height:44px;padding-right:14px"><span>' + a + '</span><b style="font-weight:600">' + b + '</b></div>';
-    h = '<div class="hd"><h3>' + esc(EX.nome(e)) + '</h3><button class="x" data-m="close" aria-label="Fechar">✕</button></div><div class="f">' + li('Data', WD[new Date(y, m-1, d).getDay()] + ', ' + pad(d) + '/' + pad(m) + '/' + y) + li('Período', SLN[e.p]) + li('Duração', EX.durTxt(e.min) || '—') + li('Registrado no', 'Treino') + '</div><div class="foot"><a class="btn pri" href="saude.html#treinos" style="text-decoration:none">Ver no Saúde</a></div>'; }
+    h = '<div class="hd"><h3>' + esc(EX.nome(e)) + '</h3><button class="x" data-m="close" aria-label="Fechar">✕</button></div><div class="f">' + li('Data', WD[new Date(y, m-1, d).getDay()] + ', ' + pad(d) + '/' + pad(m) + '/' + y) + li('Período', SLN[e.p]) + li('Duração', EX.durTxt(e.min) || '—') + li('Registrado no', 'Treino') + '</div><div class="foot"><a class="btn pri" href="' + ENDERECO('saude') + '#treinos" style="text-decoration:none">Ver no Saúde</a></div>'; }
   else if (M.type === 'vals') h = valsHtml();
   else if (M.type === 'goal') h = goalHtml();
   else if (M.type === 'hol') h = '<div class="hd"><h3>Feriado</h3><button class="x" data-m="close" aria-label="Fechar">✕</button></div><div class="msg">' + esc(M.name) + ' — ' + pad(M.d) + '/' + pad(M.m+1) + '/' + M.y + '</div>' +

@@ -4,7 +4,7 @@
 'use strict';
 const MES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const MS = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const ESCALA_URL = 'https://rafadaily.github.io/ia/';
+const ESCALA_URL = ENDERECO('escala');
 const pad = n => String(n).padStart(2, '0');
 const ymk = (y, m) => y + '-' + pad(m + 1);
 const ymAdd = (y, m, k) => { const t = y * 12 + m + k; return [Math.floor(t / 12), t % 12]; };

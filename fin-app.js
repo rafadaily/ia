@@ -53,7 +53,7 @@ function header() {
     (S.tab === 'evolucao' ? '' : '<div class="nav" style="display:flex;align-items:center;gap:8px"><button class="btn" data-act="prev" aria-label="Mês anterior" style="width:44px;padding:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>' +
     '<h1>' + MES[S.m] + ' ' + S.y + '</h1>' +
     '<button class="btn" data-act="next" aria-label="Próximo mês" style="width:44px;padding:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div>') +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;align-items:center"><a class="btn sm" href="./">Escala</a><button class="btn sm" data-act="import">Importar extrato</button><button class="btn sm pri" data-act="newtx">+ Lançamento</button></div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;align-items:center"><a class="btn sm" href="' + ESCALA_URL + '">Escala</a><button class="btn sm" data-act="import">Importar extrato</button><button class="btn sm pri" data-act="newtx">+ Lançamento</button></div>' +
     '<div style="flex-basis:100%;display:flex;justify-content:flex-end;margin-top:-8px"><span id="st" class="status"></span></div>' +
     '</header>';
 }
