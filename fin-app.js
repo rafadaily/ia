@@ -48,7 +48,7 @@ const goalW = (val, G) => Math.max(0, Math.min(100, G.dir === 'up' ? val / (G.v[
 const TABS = [['geral', 'Geral'], ['renda', 'Renda'], ['despesas', 'Despesas'], ['balanco', 'Balanço'], ['metas', 'Metas'], ['evolucao', 'Evolução']];
 function header() {
   return '<header class="top">' +
-    '<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><div class="brand"><div class="n">Rafael Alves</div><div class="s">Finanças</div></div>' +
+    '<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><div class="brand"><img src="icones/financas-192.png" width="44" height="44" alt=""><div><div class="n">Rafael Alves</div><div class="s">Finanças</div></div></div>' +
     '<nav class="seg" aria-label="Abas">' + TABS.map(([v, n]) => '<a class="tb' + (S.tab === v ? ' on' : '') + '" href="#' + v + '" data-act="tab" data-v="' + v + '">' + n + '</a>').join('') + '</nav></div>' +
     (S.tab === 'evolucao' ? '' : '<div class="nav" style="display:flex;align-items:center;gap:8px"><button class="btn" data-act="prev" aria-label="Mês anterior" style="width:44px;padding:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>' +
     '<h1>' + MES[S.m] + ' ' + S.y + '</h1>' +

@@ -393,7 +393,7 @@ const FIREBASE_CONFIG = {
   appId: "1:410799341843:web:0e61b2d206d67cfdfc5ae6"
 };
 function loginScreen(msg) {
-  $('app').innerHTML = '<div class="wrap login"><div class="card" style="text-align:center;align-items:center;max-width:380px;width:100%;padding:28px"><div class="brand"><div class="n">Rafael Alves</div><div class="s">Finanças</div></div>' +
+  $('app').innerHTML = '<div class="wrap login"><div class="card" style="text-align:center;align-items:center;max-width:380px;width:100%;padding:28px"><img src="icones/financas-192.png" width="84" height="84" alt="" style="border-radius:20px"><div class="brand"><div><div class="n">Rafael Alves</div><div class="s">Finanças</div></div></div>' +
     '<button class="btn pri" id="glogin" style="width:100%;height:48px">Entrar com Google</button>' + (msg ? '<div style="color:#F87171;font-size:13px">' + esc(msg) + '</div>' : '') + '<span class="l">Mesma conta da ' + escLink + '</span></div></div>';
   $('glogin').onclick = async () => {
     const prov = new firebase.auth.GoogleAuthProvider();
