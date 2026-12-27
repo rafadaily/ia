@@ -40,7 +40,10 @@ Object.assign(ABRE, {
   },
   det(id) { return { id, ver: true }; }, imc() { return { ver: true }; }, vfoto(id) { return { id, ver: true }; }, hmed() { return { ver: true }; }, hal() { mesesH().forEach(m => doc('saude-hist-' + m)); return { ver: true }; },
   rel() { return { pz: 'm', de: inicioTreinos() || INI, ate: hoje(), tps: ['mus', 'box', 'car'] }; },
-  plano() { return { P: [...R.planoDe(cfg(), st.sem)], muda: (c, v) => { dl.P[+c] = v; } }; },
+  exn(d) { return { d: d || hoje(), p: 'M', tp: 'box', wk: '', n: '', dur: '45', durx: '', rec: 'none', ate: '', feito: false, antes: null }; },
+  exe(d, id) { const e = exDia(d).find(x => x.id === id), fixa = EX.DUR.includes(e.min); return { d, p: e.p, tp: e.tp, wk: e.wk || '', n: e.n || '', dur: fixa ? String(e.min) : 'x', durx: fixa ? '' : txt(e.min), rec: 'none', ate: '', feito: e.sit0 === 1, antes: e }; },
+  exc(d, id) { return { e: exDia(d).find(x => x.id === id) }; },
+  pad() { const P = cfg().padrao || {}, o = {}; for (let i = 0; i < 7; i++) o[i] = { e: '', p: '', ...(P[i] || {}) }; return { P: o, muda: (c, v) => { const x = dl.P[c[0]]; x[c[1]] = v; if (c[1] === 'e') x.p = v ? x.p || 'M' : ''; } }; },
   med(d) { return { ...formMed(d || hoje()), muda(c, v) { if (c === 'd') { if (R.valida(v)) { const n = formMed(v); if (!dl.tocou || n.tem) Object.assign(dl, n); else dl.d = v; dl.tem = n.tem; } } else { dl.v[c] = v; dl.tocou = true; } } }; },
   fc(k) { return { k, f: R.fcDe(cfg(), k).map(txt), muda: (c, v) => { dl.f[+c] = v; } }; },
   foto() { return { d: hoje(), lado: 'frente', img: '' }; },
@@ -91,10 +94,20 @@ const JANELAS = {
     return janela(r.nome, topo(esc(r.nome), `<div class="l num">${R.SD[R.ds(r.d)]}, ${R.dda(r.d)}</div>`) + `<div class="num" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">${K.map((k, i) => `<div class="${K.length === 5 && i > 2 ? 'a3' : 'a2'}" style="background:#0E121A;border:1px solid #20263A;border-radius:12px;padding:10px 14px"><div class="l">${k[0]}</div><div style="font-size:18px;font-weight:600;white-space:nowrap">${k[1]}</div></div>`).join('')}</div>${t === 'mus' ? `<table class="tt dt num"><thead><tr><th scope="col">Exercício</th><th scope="col" class="d" style="width:11%">Séries</th><th scope="col" class="d" style="width:22%">Repetições</th><th scope="col" class="d" style="width:22%;padding-right:0">Carga</th></tr></thead><tbody>${r.ex.map(e => `<tr><td>${esc(e.nome)}</td><td class="d" style="color:#B4BCCB">${(e.s || []).length}</td><td class="d" style="color:#B4BCCB">${(e.s || []).map(s => s.r).join(' · ')}${e.alvo && e.alvo.cp === 's' ? ' s' : ''}</td><td class="d" style="padding-right:0">${cg(e)}</td></tr>`).join('')}</tbody></table>` : ''}`);
   },
   rel() {
-    const [a, b] = periodo(), l = a <= b ? treinos(0).filter(r => r.d >= a && r.d <= b && dl.tps.includes(R.tipo(r) === 'out' ? 'car' : R.tipo(r))) : [], n = l.length;
+    const [a, b] = periodo(); if (R.valida(a) && R.valida(b) && a <= b) R.meses(a, b).forEach(m => doc('saude-exe-' + m));
+    const l = a <= b ? treinos(0).filter(r => r.d >= a && r.d <= b && dl.tps.includes(R.tipo(r) === 'out' ? 'car' : R.tipo(r))) : [], n = l.length;
     return janela('Gerar relatório', topo('Gerar relatório') + `<div class="fld"><span>Período</span><div class="op" role="group" aria-label="Período">${[['s', 'Última semana'], ['m', 'Último mês'], ['t', 'Últimos 3 meses'], ['x', 'Personalizado']].map(z => `<button class="btn e" aria-pressed="${dl.pz === z[0]}" style="font-size:13px;padding:0 8px;${dl.pz === z[0] ? 'background:#242B38;border-color:#8AB4FF' : ''}" data-a="pzRel" data-v="${z[0]}">${z[1]}</button>`).join('')}</div></div>${dl.pz === 'x' ? `<div class="g22">${campo('De', 'de', dl.de, { tp: 'date', min: INI, max: hoje() })}${campo('Até', 'ate', dl.ate, { tp: 'date', min: INI, max: hoje() })}</div>` : ''}<div class="fld"><span>Exercícios</span><div style="display:flex;flex-wrap:wrap;gap:8px">${[['mus', 'Musculação'], ['box', 'Boxe'], ['car', 'Cardio']].map(t => { const on = dl.tps.includes(t[0]); return `<button class="chip${on ? ' on' : ''}" style="min-height:44px;padding:0 16px" aria-pressed="${on}" data-a="tpRel" data-v="${t[0]}">${q(on ? R.TP[t[0]][1] : '#3A4356')}${t[1]}</button>`; }).join('')}</div></div><div class="num cxi" style="padding:14px 16px;flex-direction:row;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13.5px"><span style="color:#B4BCCB">${a <= b ? R.dda(a) + ' a ' + R.dda(b) : 'A data final vem antes da inicial'}</span><b>${n === 1 ? '1 treino' : n + ' treinos'}</b></div>${dl.erro ? erroL(dl.erro) : ''}${botoes(dl.ger ? 'Gerando…' : 'Gerar relatório', 'geraRel', !n || dl.ger)}`);
   },
-  plano() { return janela('Editar plano da semana', topo('Editar plano da semana') + `<div style="display:flex;flex-direction:column;gap:10px">${dl.P.map((n, i) => `<label style="display:grid;grid-template-columns:60px 1fr;gap:10px;align-items:center"><b>${R.SD[i][0].toUpperCase() + R.SD[i].slice(1)}</b><span class="sel"><select class="inp" data-c="${i}">${R.OPLANO.map(g => `<optgroup label="${g[0]}">${g[1].map(o => `<option value="${o}"${o === n ? ' selected' : ''}>${o}</option>`).join('')}</optgroup>`).join('')}</select>${BX()}</span></label>`).join('')}</div>${botoes('Salvar', 'salvaPlano')}`); },
+exn: () => janelaEx(), exe: () => janelaEx(),
+  exc() {
+    const e = dl.e, ms = R.meses(e.d, e.sf && e.sf > e.d ? e.sf : e.d), ok = ms.every(m => doc('saude-exe-' + m) !== undefined);
+    return janela('Cancelar exercício', topo('Cancelar exercício', `<div class="l num">${esc(EX.nome(e))} · ${sdd(e.d)}</div>`) + `<div style="display:flex;flex-direction:column;gap:8px"><button class="btn e" data-a="cancEx1">Só este dia</button><button class="btn e" data-a="cancExT"${ok ? '' : ' disabled'}>Este e os próximos</button><button class="btn" data-a="fecha">Voltar</button></div>`, 'cel4');
+  },
+  pad() {
+    const ES = [['', '–'], ...['IA', 'SA', 'SB', 'IB'].map(k => [k, EX.WK[k]]), ...['mus', 'box', 'car', 'out'].map(k => [k, EX.TP[k]])], PS = Object.entries(EX.PER);
+    const sel = (c, rot, v, ops) => `<span class="sel"><select class="inp" data-c="${c}" aria-label="${rot}">${ops.map(o => `<option value="${o[0]}"${o[0] === v ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>${BX()}</span>`;
+    return janela('Plano padrão', topo('Plano padrão') + `<div style="display:flex;flex-direction:column;gap:8px">${R.SD.map((n, i) => { const x = dl.P[i], N = n[0].toUpperCase() + n.slice(1); return `<div style="display:grid;grid-template-columns:44px minmax(0,1.4fr) minmax(0,1fr);gap:10px;align-items:center"><b>${N}</b>${sel(i + 'e', 'Exercício, ' + N, x.e, ES)}${sel(i + 'p', 'Período, ' + N, x.p, x.e ? PS : [['', '–']])}</div>`; }).join('')}</div><div style="display:flex;gap:8px"><button class="btn" style="flex:1" data-a="salvaPad">Só salvar</button><button class="btn pri" style="flex:2" data-a="enchePad">${st.sem === R.segunda(hoje()) ? 'Preencher esta semana' : 'Preencher ' + dd(st.sem) + ' a ' + dd(soma(st.sem, 6))}</button></div>`);
+  },
 
   med() {
     const l = medL().filter(m => m.d !== dl.d), er = k => { const v = R.num(dl.v[k]); return dl.v[k].trim() !== '' && (v === null || v < R.LIMMED[k][0] || v > R.LIMMED[k][1]); }, ks = Object.keys(R.MED), ruim = ks.filter(er), algum = ks.some(k => dl.v[k].trim() !== '');
@@ -133,9 +146,30 @@ const JANELAS = {
 
   hal() {
     const l = mesesH().flatMap(x => Object.values((D['saude-hist-' + x] || {}).h || {}).map(h => ({ ...h, mes: x }))).filter(h => h && h.em).sort((a, b) => a.em < b.em ? 1 : -1).slice(0, 60), qd = t => { const d = R.hoje(Date.parse(t)); return (d === hoje() ? 'hoje' : sdd(d)) + ', ' + R.hora(Date.parse(t)); };
-    return janela('Histórico de alterações', topo('Histórico de alterações') + (l.length ? `<div class="rol" style="max-height:min(60vh,560px)">${l.map(h => `<div data-k="${h.id}" style="display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #20263A;min-height:52px"><div style="flex:1"><div style="font-size:13.5px${h.desf ? ';color:#8B95A7;text-decoration:line-through' : ''}">${esc(h.txt)}</div><div class="l">${qd(h.em)} · ${h.por === 'claude' ? 'pelo Claude' : 'pelo site'}</div></div>${h.desf ? '<span class="l">desfeito</span>' : h.a ? `<button class="lk" data-a="desfaz" data-v="${h.id}|${h.mes}">Desfazer</button>` : ''}</div>`).join('')}</div>` : '<div class="vz">Nenhuma alteração nos últimos dois meses</div>'));
+    return janela('Histórico de alterações', topo('Histórico de alterações') + (l.length ? `<div class="rol" style="max-height:min(60vh,560px)">${l.map(h => `<div data-k="${h.id}" style="display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #20263A;min-height:52px"><div style="flex:1"><div style="font-size:13.5px${h.desf ? ';color:#8B95A7;text-decoration:line-through' : ''}">${esc(h.txt)}</div><div class="l">${qd(h.em)} · ${h.por === 'claude' ? 'pelo Claude' : h.por === 'escala' ? 'pela Escala' : 'pelo site'}</div></div>${h.desf ? '<span class="l">desfeito</span>' : h.a ? `<button class="lk" data-a="desfaz" data-v="${h.id}|${h.mes}">Desfazer</button>` : ''}</div>`).join('')}</div>` : '<div class="vz">Nenhuma alteração nos últimos dois meses</div>'));
   }
 };
+
+/* ---------- exercício: novo ou alterar ---------- */
+const minEx = () => EX.EST[dl.tp] || (dl.dur === 'x' ? Math.min(1440, Math.round(R.num(dl.durx) || 0)) : +dl.dur);
+/* o que a Escala já tem no dia, por período */
+function naEscala(d) {
+  const m = mesE(d); if (!m) return ''; const S1 = { hm: 'HMS', rbd: 'RBD', hsi: 'HSI' }, es = (m.entries || []).filter(e => e && !e.rep && e.d === +d.slice(8) && R.SERV[e.svc]);
+  return Object.keys(EX.PER).map(p => { const l = es.filter(e => e.slot === p || (e.kind === 'pd' && p !== 'N')).map(e => e.svc === 'rd' ? e.place || R.SERV.rd : S1[e.svc] || R.SERV[e.svc]); return `<span>${EX.PER[p]}${l.length ? ': ' + esc([...new Set(l)].join(' + ')) : ' livre'}</span>`; }).join('');
+}
+function janelaEx() {
+  const ed = !!dl.antes, h = hoje(), dOk = R.valida(dl.d) && dl.d >= INI, passou = dOk && dl.d < h, min = minEx(), ds = dl.rec === 'none' ? [dl.d] : EX.datas(dl.d, dl.rec, dl.ate), ne = dOk ? naEscala(dl.d) : '';
+  const op = (c, v, n, cls = '') => `<button class="opc ${cls}${dl[c] === v ? ' on' : ''}" aria-pressed="${dl[c] === v}" data-a="poeEx" data-v="${c}|${v}">${n}</button>`, gr = (rot, b, cls = 'ops') => `<div class="fld"><span>${rot}</span><div class="${cls}" role="group" aria-label="${rot}">${b}</div></div>`;
+  const tit = ed ? 'Editar exercício' : 'Novo exercício', ok = dOk && min > 0 && ds.length > 0;
+  return janela(tit, topo(tit) + `<div>${campo('Data', 'd', dl.d, { tp: 'date', min: INI })}${ne ? `<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#B4BCCB;margin-top:8px"><span style="color:#8B95A7">Na Escala</span>${ne}</div>` : ''}</div>`
+    + gr('Período', Object.entries(EX.PER).map(([k, n]) => op('p', k, n)).join('')) + gr('Exercício', Object.entries(EX.TP).map(([k, n]) => `<button class="exb${dl.tp === k ? ' on' : ''}" aria-pressed="${dl.tp === k}" data-a="poeEx" data-v="tp|${k}"><i></i>${n}</button>`).join(''), 'exs')
+    + (dl.tp === 'mus' ? gr('Treino', [['', 'Não especificado'], ...Object.entries(EX.WK)].map(([k, n]) => op('wk', k, n, 'pl')).join('')) : '') + (dl.tp === 'out' ? campo('Nome', 'n', dl.n, { ph: 'Ex.: Remada, bicicleta, funcional' }) : '')
+    + (EX.EST[dl.tp] ? '' : gr('Duração', EX.DUR.map(m => op('dur', String(m), EX.durTxt(m))).join('') + op('dur', 'x', 'Outra')) + (dl.dur === 'x' ? campo('Duração (minutos)', 'durx', dl.durx, { im: 'numeric', ph: 'Ex.: 50' }) : ''))
+    + (passou ? `<label style="display:flex;align-items:center;gap:10px;min-height:24px;color:#B4BCCB"><input type="checkbox" data-c="feito"${dl.feito ? ' checked' : ''} style="width:20px;height:20px;margin:0;accent-color:#22C55E">Já foi feito</label>` : '')
+    + (ed ? (dl.antes.s ? '<div class="l" style="white-space:normal;font-size:13px">Faz parte de uma série que se repete. As alterações valem só para este dia.</div>' : '') : gr('Repetição', [['none', 'Não repete'], ['w', 'Fixo (semanal)'], ['q', 'Quinzenal']].map(([k, n]) => op('rec', k, n)).join('')) + (dl.rec === 'none' ? '' : `<div>${campo('Repetir até', 'ate', dl.ate, { tp: 'date', min: dl.d })}<div class="l" style="margin-top:6px">${ds.length ? ds.length + (ds.length === 1 ? ' dia' : ' dias') + (ds.length >= 80 ? ' (limite)' : '') : 'Escolha uma data final posterior ao início'}</div></div>`))
+    + `<div class="cxi num" style="flex-direction:row;gap:24px;padding:14px"><div style="flex:1"><div class="l" style="white-space:normal">Duração${EX.EST[dl.tp] ? ' estimada' : ''}</div><div class="big" style="font-size:18px">${EX.durTxt(min) || '–'}</div></div><div style="flex:1.7"><div class="l">Vai para</div><div class="big" style="font-size:18px">Escala</div></div></div>`
+    + `<div style="display:flex;gap:8px">${ed ? `<button class="btn" style="flex:1;border-color:#6B2224;background:transparent;color:#FF8A80" data-a="cancEx" data-v="${dl.antes.d}|${dl.antes.id}">Cancelar exercício</button>` : '<button class="btn" style="flex:1" data-a="fecha">Cancelar</button>'}<button class="btn pri" style="flex:2" data-a="salvaEx1"${ok ? '' : ' disabled'}>${ed ? 'Salvar' : 'Salvar exercício'}</button></div>`);
+}
 
 /* ---------- partes dos exames, da pressão e das medicações ---------- */
 function editorEx() {
@@ -151,6 +185,7 @@ const remOk = () => dl.nome.trim() && R.valida(dl.md) && (!dl.ate || (R.valida(d
 function periodo() { const h = hoje(); if (dl.pz === 'x') return [dl.de, dl.ate]; const desde = d => [[d, INI].sort()[1], h]; if (dl.pz === 's') return desde(soma(h, -6)); const n = dl.pz === 'm' ? 1 : 3, x = new Date(R.T(h)), dia = x.getUTCDate(); x.setUTCDate(1); x.setUTCMonth(x.getUTCMonth() - n); x.setUTCDate(Math.min(dia, new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate())); return desde(soma(R.iso(x.getTime()), 1)); }
 
 /* ---------- ações das janelas ---------- */
+const opPad = () => ({ doc: CFG, p: ['padrao'], v: Object.fromEntries(Object.entries(dl.P).filter(([, x]) => x.e).map(([i, x]) => [i, { e: x.e, p: x.p || 'M' }])) });
 const CFG = 'saude-cfg', mS = d => 'saude-' + mesDe(d);
 Object.assign(A, {
   pedeExc() { dl.conf = true; render(); }, naoExc() { dl.conf = false; render(); }, fk(v) { dl.fk = v; dl.erro = ''; render(); },
@@ -201,8 +236,19 @@ Object.assign(A, {
   excSalva() { grava([{ doc: CFG, p: ['salvas', dl.sid], v: null }], 'Refeição salva excluída: ' + dl.nome); },
 
   pzRel(v) { if (v === 'x' && dl.pz !== 'x') [dl.de, dl.ate] = periodo(); dl.pz = v; render(); }, tpRel(v) { dl.tps = dl.tps.includes(v) ? dl.tps.filter(x => x !== v) : [...dl.tps, v]; render(); },
-  async geraRel() { const [a, b] = periodo(), t = [...dl.tps], j = dl; dl.ger = true; dl.erro = ''; render(); try { await Promise.all([carregaJs('saude/jspdf-4.2.1.js'), carregaJs('saude/fontes-pdf-1.js')]); await carregaJs('saude-pdf.js?v=1'); Relatorio.gera(a, b, t); if (dl === j) fecha(); avisa('Relatório gerado'); } catch (e) { console.error('Relatório', e); if (dl === j) { dl.ger = false; dl.erro = 'Não consegui gerar o relatório. Tente de novo.'; render(); } } },
-  salvaPlano() { const s = st.sem, velho = R.planoDe(cfg(), s), ops = [{ doc: CFG, p: ['plano', s], v: dl.P }], px = soma(s, 7); if (JSON.stringify(velho) === JSON.stringify(dl.P)) return fecha(); if (s < R.segunda(hoje()) && !(cfg().plano || {})[px]) ops.push({ doc: CFG, p: ['plano', px], v: velho }); grava(ops, 'Plano da ' + R.nomeSem(s)); },
+  async geraRel() { const [a, b] = periodo(), t = [...dl.tps], j = dl; dl.ger = true; dl.erro = ''; render(); try { await Promise.all([carregaJs('saude/jspdf-4.2.1.js'), carregaJs('saude/fontes-pdf-1.js')]); await carregaJs('saude-pdf.js?v=2'); Relatorio.gera(a, b, t); if (dl === j) fecha(); avisa('Relatório gerado'); } catch (e) { console.error('Relatório', e); if (dl === j) { dl.ger = false; dl.erro = 'Não consegui gerar o relatório. Tente de novo.'; render(); } } },
+poeEx(v) { const i = v.indexOf('|'), c = v.slice(0, i), x = v.slice(i + 1); dl[c] = x; if (c === 'rec' && x !== 'none' && !dl.ate) { const u = new Date(R.T(dl.d)); u.setUTCMonth(u.getUTCMonth() + 6); dl.ate = R.iso(u.getTime()); } render(); if (c === 'dur' && x === 'x') { const e = document.querySelector('[data-c="durx"]'); if (e) e.focus(); } },
+  salvaEx1() {
+    const f = { d: dl.d, p: dl.p, tp: dl.tp, wk: dl.wk, n: dl.n, min: minEx(), rec: dl.rec, ate: dl.ate }, ft = dl.feito, ops = EX.salva(f, dl.antes, () => ft ? 1 : 0), ed = !!dl.antes;
+    if (st.aba === 'treinos' && R.segunda(f.d) <= limSem()) { st.sem = R.segunda(f.d); st.sd = null; }
+    grava(ops, (ed ? 'Exercício alterado: ' : 'Exercício: ') + EX.nome(f) + ', ' + sdd(f.d) + (!ed && ops.length > 1 ? ' e mais ' + (ops.length - 1) : ''));
+  },
+  cancEx1() { const e = dl.e; grava(EX.cancela(e), EX.nome(e) + ' cancelado: ' + sdd(e.d)); }, cancExT() { const e = dl.e; grava(EX.cancela(e, D, true), EX.nome(e) + ' cancelado: ' + sdd(e.d) + ' e próximos'); },
+  salvaPad() { grava([opPad()], 'Plano padrão'); },
+  enchePad() {
+    const h = hoje(), ops = [opPad()], novos = []; Object.entries(opPad().v).forEach(([i, x]) => { const d = soma(st.sem, +i), w = EX.WK[x.e], f = { d, p: x.p, tp: w ? 'mus' : x.e, wk: w ? x.e : '', n: '', min: EX.EST[w ? 'mus' : x.e] || 45, rec: 'none' }; if (d >= h && !exDia(d).some(e => EX.nome(e) === EX.nome(f))) novos.push(...EX.salva(f, null, () => 0)); });
+    grava([...ops, ...novos], 'Plano padrão: ' + (novos.length ? novos.length + (novos.length === 1 ? ' exercício' : ' exercícios') + ' em ' + R.nomeSem(st.sem) : 'nada a incluir'));
+  },
 
   salvaMed() { const m = { d: dl.d }; Object.keys(R.MED).forEach(k => { const v = R.num(dl.v[k]); if (v !== null) m[k] = v; }); grava([{ doc: 'saude-corpo', p: ['med', dl.d], v: m }], 'Medidas de ' + R.dda(dl.d)); },
   excMed() { grava([{ doc: 'saude-corpo', p: ['med', dl.d], v: null }], 'Medidas excluídas: ' + R.dda(dl.d)); },

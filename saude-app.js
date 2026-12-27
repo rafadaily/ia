@@ -1,6 +1,6 @@
 /* Rafael Alves · Saúde — base das telas: estado, desenho e consultas aos documentos. */
 'use strict';
-const R = SAUDE, TR = TREINO;
+const R = SAUDE, TR = TREINO, EX = EXERCICIOS;
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const { nf, dd, sdd, soma } = R;
@@ -26,7 +26,8 @@ const vDia = d => R.valoresDia(mesS(d), d, R.noturno(mesE(soma(d, -1)), soma(d, 
 const aberto = d => d >= hoje();
 const fx = (k, d) => R.fxDe(cfg(), k, d);
 const medL = () => R.medidas(corpo());
-const plano = d => R.planoDe(cfg(), R.segunda(d))[R.ds(d)];
+const exDoc = d => doc(EX.doc(d)), exDia = (d, T = treinos(0)) => EX.dia(d, exDoc(d), T, hoje());   // exercícios de um dia: planejados aqui ou na Escala e feitos no Treino
+const limSem = () => st.aba === 'treinos' ? soma(R.segunda(hoje()), 182) : R.segunda(hoje());          // em Treinos, dá para planejar as próximas 26 semanas
 
 /* ---------- peças ---------- */
 const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
@@ -48,8 +49,8 @@ function cabecalho(centro, dir) {
   return `<header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px" data-k="cab"><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px"><img src="saude/icon-192.png" width="44" height="44" alt="" style="flex:none;display:block;border-radius:10px;box-shadow:0 0 0 1px #2C3445"><div><div style="font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:28px;letter-spacing:1px;line-height:1.05;white-space:nowrap">Rafael Alves</div><div style="font-size:14px;color:#B4BCCB;font-weight:500">Saúde</div></div></div><nav class="seg" aria-label="Abas">${ABAS.map(a => `<a class="tb${a[0] === st.aba ? ' on' : ''}" href="#${a[0]}"${a[0] === st.aba ? ' aria-current="page"' : ''}>${a[1]}</a>`).join('')}</nav></div>${centro || ''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto">${dir || ''}</div></header>`;
 }
 const navega = (tit, sub, ant, prox, larg) => `<div style="display:flex;align-items:center;gap:8px"><button class="btn q" aria-label="Anterior" data-a="ant"${ant ? '' : ' disabled'}>${ESQ}</button><div style="min-width:${larg}px;text-align:center"><h1 class="big" style="font-size:20px;line-height:1.2;margin:0;white-space:nowrap">${tit}</h1>${sub ? `<div class="l">${sub}</div>` : ''}</div><button class="btn q" aria-label="Próximo" data-a="prox"${prox ? '' : ' disabled'}>${DIR}</button></div>`;
-const obsSem = s => s === R.TESTE ? 'fora das médias' : s === R.segunda(hoje()) ? 'em andamento' : 'completa';
-const navSem = () => navega(R.nomeSem(st.sem), dd(st.sem) + ' a ' + dd(soma(st.sem, 6)) + ' · ' + obsSem(st.sem), st.sem > INI, st.sem < R.segunda(hoje()), 196);
+const obsSem = s => s === R.TESTE ? 'fora das médias' : s === R.segunda(hoje()) ? 'em andamento' : s === soma(R.segunda(hoje()), 7) ? 'próxima' : s > hoje() ? 'futura' : 'completa';
+const navSem = () => navega(R.nomeSem(st.sem), dd(st.sem) + ' a ' + dd(soma(st.sem, 6)) + ' · ' + obsSem(st.sem), st.sem > INI, st.sem < limSem(), 196);
 
 /* indicador com meta: a linha fica completa no limite superior */
 function indicador(k, v, d, ab, o = {}) {

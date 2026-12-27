@@ -71,12 +71,25 @@ button{cursor:pointer}
 .dh.out{background:#0D1017;color:#4D566A;cursor:default}
 .dh i.two{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}.dh i.two .sep{display:none}.dh i.two .tp{white-space:nowrap}.dh i.wrap{white-space:normal;line-height:1.1}
 .dh.today{box-shadow:inset 0 0 0 1px #8AB4FF}
-.c{border-radius:8px;padding:3px;display:flex;flex-direction:column;gap:3px;background:#161B26;overflow:hidden}
+.c{border-radius:8px;padding:3px;display:flex;flex-direction:column;gap:3px;background:#161B26;overflow:hidden;container-type:inline-size}
 .c.hol{background:#211A36}.c.fol{background:#2A1626}.c.out{background:#0D1017;opacity:.45}
 .chip{display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;border-radius:6px;padding:5px 7px;width:100%;overflow:hidden;flex:1 0 auto}
-.c.span .chip{flex:1 1 auto;min-height:100%}
+.c.span .chip:not(.fina){flex:1 1 auto}
 .chip b{font-size:12px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 .chip small{font-size:10.5px;line-height:1.25;opacity:.9;overflow-wrap:anywhere}
+.chip[data-ord]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.chip.fina{flex:0 0 auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:4px;height:22px;padding:0 5px;white-space:nowrap;line-height:1.3;font-size:clamp(10px,calc((100cqw - 28px) / 7),11.5px)}
+.chip.fina b{font-size:inherit;line-height:inherit;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}.chip.fina span{flex:none}.chip.fina svg{flex:none;margin-left:auto}
+.chip.exe{background:#65245A;color:#F7CBEC;border:0}
+.c.var .chip{cursor:grab}.chip.arr{cursor:grabbing;box-shadow:0 0 0 2px #E8ECF2;position:relative;z-index:2}
+.mos{display:flex;flex-direction:column;align-items:flex-start}
+.mos button{display:inline-flex;align-items:center;gap:10px;height:30px;padding:0;border:0;background:transparent;font-size:13.5px;color:var(--mut);white-space:nowrap}.mos button.on{color:var(--ink)}
+.mos svg{flex:none}
+.mos.lin{display:none;flex-direction:row;flex-wrap:wrap;gap:6px;margin-bottom:12px}.mos.lin button{height:36px;gap:7px;padding:0 11px 0 9px;border-radius:10px;border:1px solid var(--b2);background:var(--s2);font-size:13px;font-weight:500}
+.lin1{width:100%;border:0;border-top:1px solid #20263A;background:transparent;text-align:left;padding:0;display:grid;grid-template-columns:52px 10px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:48px}
+.lin1>span{white-space:nowrap}.lin1 .q{color:var(--mut)}.lin1 .n{overflow:hidden;text-overflow:ellipsis}.lin1 .n i{font-style:normal;color:var(--mut);font-size:12px}.lin1 .v{color:var(--soft);font-size:13px;display:flex;align-items:center;gap:6px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:var(--s3);border:1px solid var(--b3);border-radius:14px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);min-height:52px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.toast button{border:0;background:transparent;color:#8AB4FF;font-weight:600;min-height:40px;padding:0 8px}
 .add{flex:1 1 14px;min-height:14px;border:0;border-radius:6px;background:transparent;color:transparent;font-size:14px;line-height:1}
 .add:hover,.add:focus-visible{background:rgba(255,255,255,.05);color:var(--mut)}
 .legend{display:flex;flex-direction:column;gap:8px}
@@ -127,6 +140,8 @@ th:first-child,td:first-child{text-align:left}
 .f>label,.f>span,.fl{font-size:12.5px;color:var(--mut)}
 .opts{display:flex;gap:6px;flex-wrap:wrap}
 .opt{flex:1;height:44px;border-radius:10px;border:1px solid var(--b3);background:#0E121A;color:var(--soft);padding:0 10px;white-space:nowrap}
+/* categorias da janela: quebram em mais de uma linha quando não cabem */
+.cats{flex-wrap:wrap;gap:4px;background:#0E121A;border-radius:14px}.cats button{flex:1 1 auto;height:44px;padding:0 12px;border-radius:10px;white-space:nowrap}
 .opt.on{background:var(--ink);color:#0B0E13;border-color:var(--ink);font-weight:600}
 .pl{flex:0 0 auto;height:40px;border-radius:999px;padding:0 14px}
 .svcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -142,7 +157,7 @@ th:first-child,td:first-child{text-align:left}
 .md.sel{background:var(--ink);color:#0B0E13;border-color:var(--ink);font-weight:700}
 .md.hol{background:#2A2145;color:#E4DCFF;border-color:#2A2145}.md.fol{background:#3A1B33;color:#F7C6DE;border-color:#3A1B33}
 .sum{background:#0E121A;border:1px solid #20263A;border-radius:14px;padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.sum b{display:block;font-family:var(--dis);font-size:18px;white-space:nowrap}
+.sum b{display:block;font-family:var(--dis);font-size:18px;white-space:nowrap}.sum.dois{grid-template-columns:1fr 1.7fr}.sum.dois b{white-space:normal;line-height:1.3}
 .sum small{font-size:12px;color:var(--mut)}
 .foot{display:flex;gap:10px}
 .foot .btn{flex:1;justify-content:center;height:48px}
@@ -155,14 +170,18 @@ th:first-child,td:first-child{text-align:left}
 .vrow input{width:140px;height:40px;text-align:right;padding:0 10px;border-radius:9px;border:1px solid var(--b3);background:var(--s2);font-size:16px}
 .msg{font-size:13px;color:var(--soft);background:#0E121A;border:1px solid #20263A;border-radius:12px;padding:12px}
 
+@media(max-width:1135px){.mos.lin{display:flex}.side .mcard{display:none}}
+@media(max-width:1300px){.kpi .l,.kpi .u{white-space:normal}}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .l,.kpi .u{white-space:normal}.kpi .v{white-space:normal}.wrap{padding:16px 14px 40px}.nav h1{min-width:0;font-size:21px}.kpi .v{font-size:20px}.pv{grid-template-columns:120px minmax(0,1fr)}}
-@media(prefers-reduced-motion:no-preference){.sh{animation:up .18s ease-out}@keyframes up{from{transform:translateY(8px);opacity:0}}}
+@media(max-width:700px){.sum b{font-size:clamp(14px,4.2vw,18px)}.opt:not(.pl){flex:1 1 auto;padding:0 7px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .l,.kpi .u{white-space:normal}.kpi .v{white-space:normal}.wrap{padding:16px 14px 40px}.nav h1{min-width:0;font-size:21px}.kpi .v{font-size:20px}.pv{grid-template-columns:120px minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.sh.abre{animation:up .18s ease-out}@keyframes up{from{transform:translateY(8px);opacity:0}}}
 </style>
 </head>
 <body>
 <div id="app"><div class="wrap"><div class="empty">Carregando sua escala…</div></div></div>
 <div id="mr"></div>
+<div id="ts" aria-live="polite"></div>
+<script src="exercicios.js?v=1"></script>
 <script>
 {
 /* ---------- constantes ---------- */
@@ -212,8 +231,9 @@ const HSI = {
 const KH = { turno:6, rbdT:3, mt:6, pd:12, pn:12, cin:5, aula:3, estudo:2 };
 const KL = { turno:'Turno · 6h', rbdT:'Turno RBD · 3h', pd:'☀ Plantão diurno · 12h', mt:'Plantão MT · 6h', pn:'☾ Plantão noturno · 12h', cin:'☾ Plantão cinderela · 5h', aula:'Aula · 3h' };
 const KS = { turno:'Turno', rbdT:'Turno RBD', pd:'Plantão diurno', mt:'Plantão MT', pn:'Plantão noturno', cin:'Plantão cinderela', aula:'Aula', estudo:'Estudo' };
-const KP = { pn:'Plantões noturnos', pd:'Plantões diurnos', cin:'Plantões cinderela', mt:'Plantões MT', turno:'Turnos', fellow:'Fellow', leitos:'Leitos (acadêmico)', pp:'Plantões de prescrição', rbdT:'Turnos RBD', aula:'Aulas', estudo:'Estudos' };
-const KHB = Object.assign({ fellow:6, pp:12, leitos:6 }, { turno:6, rbdT:3, mt:6, pd:12, pn:12, cin:5, aula:3, estudo:0 });
+const KP = { pn:'Plantões noturnos', pd:'Plantões diurnos', cin:'Plantões cinderela', mt:'Plantões MT', turno:'Turnos', fellow:'Fellow', fellowN:'Fellow (noite)', leitos:'Leitos (acadêmico)', pp:'Plantões de prescrição', rbdT:'Turnos RBD', aula:'Aulas', estudo:'Estudos' };
+const KHB = Object.assign({ fellow:6, fellowN:3, pp:12, leitos:6 }, { turno:6, rbdT:3, mt:6, pd:12, pn:12, cin:5, aula:3, estudo:0 });
+const EX = EXERCICIOS;                          // regras dos exercícios, em comum com o Saúde
 const SLN = { M:'Manhã', T:'Tarde', N:'Noite', D:'Dia inteiro' };
 const MES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const WD = ['dom','seg','ter','qua','qui','sex','sáb'];
@@ -285,7 +305,8 @@ function builtinHolidays(y, m) {
 /* ---------- estado ---------- */
 const now = new Date();
 const S = { y: now.getFullYear(), m: now.getMonth(), view: innerWidth < 700 ? 'lista' : 'mes',
-  months: {}, settings: { values: Object.assign({}, DEFAULT_VALUES), hidden: [], recurring: DEFAULT_RECURRING.slice() }, status: 'loading', realDraft: {}, lf: { svc:'all', tp:'all' } };
+  months: {}, settings: { values: Object.assign({}, DEFAULT_VALUES), hidden: [], recurring: DEFAULT_RECURRING.slice() }, status: 'loading', realDraft: {}, lf: { svc:'all' }, mostra: { trab:true, acad:true, exe:true },
+  exe: {}, tre: {} };      // exercícios planejados (saude-exe-AAAA-MM) e feitos no app Treino (AAAA-MM)
 let M = null;            // modal
 let col = null, downloads = null;
 const pending = new Map(); let flushing = false; let needRender = false;
@@ -360,16 +381,18 @@ function statusText() {
 const isAcad = e => e.acad === true || e.svc === 'aula' || e.svc === 'estudo' || (e.svc === 'hsi' && e.hsi && e.hsi !== 'trab');
 const fmtH = h => (Math.round((Number(h) || 0) * 100) / 100).toLocaleString('pt-BR') + 'h';
 const acadName = e => e.acad ? 'Leitos' : e.svc === 'estudo' ? fmtH(e.hours || 2) : e.svc === 'aula' ? (e.place || 'Aula') : HSI[e.hsi].name;
-const entryHours = e => e.svc === 'estudo' ? (e.hours || 2) : e.svc === 'aula' ? 3 : isAcad(e) ? (e.kind === 'pd' ? 12 : 6) : KH[e.kind];
+const prescN = e => e.svc === 'hsi' && e.hsi === 'presc' && e.slot === 'N';   // prescrição noturna do HSI: 3h
+const entryHours = e => e.svc === 'estudo' ? (e.hours || 2) : e.svc === 'aula' ? 3 : isAcad(e) ? (e.kind === 'pd' ? 12 : prescN(e) ? 3 : 6) : KH[e.kind];
+const fina = e => e.kind === 'rbdT' || prescN(e);                              // turnos de 3h da RBD e do HSI: uma linha só no calendário
 function stats(y, m) {
   const mo = getMo(y,m);
   const z = () => { const o = {}; Object.keys(SV).forEach(k => o[k] = 0); return o; };
-  const r = { g:z(), n:z(), h:z(), kc:{ pn:0, pd:0, cin:0, mt:0, turno:0, fellow:0, leitos:0, rbdT:0, aula:0, estudo:0 }, kh:{}, fu:{}, hAll:0, hWork:0, nights:0, nightH:0, real: mo.real };
+  const r = { g:z(), n:z(), h:z(), kc:{ pn:0, pd:0, cin:0, mt:0, turno:0, fellow:0, fellowN:0, leitos:0, rbdT:0, aula:0, estudo:0 }, kh:{}, fu:{}, hAll:0, hWork:0, nights:0, nightH:0, real: mo.real };
   const worked = new Set();
   mo.entries.forEach(e => {
     if (e.rep) return;
     worked.add(e.d);
-    const ac = isAcad(e), kind = e.svc === 'aula' ? 'aula' : e.svc === 'estudo' ? 'estudo' : e.acad ? 'leitos' : ac ? 'fellow' : e.kind, hh = e.svc === 'estudo' ? (e.hours || 2) : ac && e.svc === 'hsi' && e.kind === 'pd' ? 12 : KHB[kind];
+    const ac = isAcad(e), kind = e.svc === 'aula' ? 'aula' : e.svc === 'estudo' ? 'estudo' : e.acad ? 'leitos' : ac ? (prescN(e) ? 'fellowN' : 'fellow') : e.kind, hh = e.svc === 'estudo' ? (e.hours || 2) : ac && e.svc === 'hsi' && e.kind === 'pd' ? 12 : KHB[kind];
     r.kc[kind] += kind === 'fellow' && hh === 12 ? 2 : 1; r.kh[kind] = (r.kh[kind] || 0) + hh; r.hAll += hh; if (!ac) r.hWork += hh; r.h[e.svc] += hh; if (!ac) r.n[e.svc]++;
     if (!ac) r.g[e.svc] += e.value || 0;
     if (kind === 'pn') { r.nights++; r.nightH += 12; }
@@ -433,7 +456,8 @@ function dayTagOld(inf) {
 /* ---------- render principal ---------- */
 function render() {
   const ae = document.activeElement;
-  if (ae && ae.closest && ae.closest('#app') && ae.tagName === 'INPUT') { needRender = true; return; }
+  if ((ae && ae.closest && ae.closest('#app') && ae.tagName === 'INPUT') || (arr && arr.on)) { needRender = true; return; }
+  querTreinos(S.y, S.m);
   needRender = false;
   const app = document.getElementById('app');
   const st = stats(S.y, S.m);
@@ -446,6 +470,10 @@ function render() {
 }
 /* encolhe a fonte do nome no topo do dia até caber inteiro numa linha */
 function fitTags() {
+  document.querySelectorAll('.chip.fina').forEach(c => {
+    const b = c.firstElementChild; c.style.fontSize = '';
+    for (let f = parseFloat(getComputedStyle(c).fontSize); b.scrollWidth > b.clientWidth && f > 9;) { f -= 0.25; c.style.fontSize = f + 'px'; }
+  });
   document.querySelectorAll('.dh i').forEach(i => {
     i.style.fontSize = ''; i.style.textOverflow = 'clip'; i.classList.remove('two', 'wrap');
     if (!i.children.length) return;
@@ -461,7 +489,8 @@ function fitTags() {
   });
 }
 let fitT = null;
-addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitTags, 120); });
+let estreita = innerWidth < 700;
+addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { if (estreita !== innerWidth < 700) { estreita = !estreita; if (S.view === 'lista') render(); } fitTags(); }, 120); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTags);
 function header() {
   const title = S.view === 'ano' ? String(S.y) : MES[S.m] + ' ' + S.y;
@@ -472,7 +501,7 @@ function header() {
     '<div class="nav"><button class="ib" data-act="prev" aria-label="Anterior">‹</button><h1>' + title + '</h1><button class="ib" data-act="next" aria-label="Próximo">›</button><button class="btn" data-act="today">Hoje</button></div>' +
     '<div class="acts"><div class="seg" role="tablist">' + [['mes','Mês'],['lista','Lista'],['ano','Ano']].map(([v,n]) => '<button data-act="view" data-v="' + v + '" class="' + (S.view === v ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
     '<a class="btn" href="financas.html" style="color:inherit;text-decoration:none">Finanças</a><button class="btn" data-act="more">Valores padrão</button>' +
-    '<button class="btn pri" data-act="new">+ Novo turno</button><button class="btn" data-act="logout" title="Sair da conta" aria-label="Sair da conta">Sair</button></div>' +
+    '<button class="btn pri" data-act="new">+ Novo</button><button class="btn" data-act="logout" title="Sair da conta" aria-label="Sair da conta">Sair</button></div>' +
     '<div style="flex-basis:100%;display:flex;justify-content:flex-end;margin-top:-8px"><span id="st" class="status ' + c + '">' + esc(t) + '</span></div>' +
     '</header>';
 }
@@ -488,13 +517,25 @@ function kpis(st) {
   ];
   return '<section class="kpis">' + k.map(([l,v,u,s,x]) => '<div class="kpi"><div class="l" title="' + esc(l) + '">' + esc(l) + '</div><div class="v" style="' + s + '">' + esc(v) + (x ? '<span class="kw">' + esc(x) + '</span>' : '') + '</div><div class="u">' + esc(u) + '</div></div>').join('') + '</section>';
 }
+/* ---------- exercícios no calendário ---------- */
+const iso = (y, m, d) => y + '-' + pad(m+1) + '-' + pad(d);
+const regsDe = d => Object.values((S.tre[d.slice(0,7)] || {}).itens || {});
+/* o que não foi feito no dia sai da Escala (continua guardado: se for marcado como feito depois, volta ao mesmo lugar) */
+const exesDia = (y, m, d) => { const k = iso(y, m, d); return EX.dia(k, S.exe[EX.doc(k)], regsDe(k)).filter(e => e.sit !== 2); };
+const exesMes = (y, m) => Array.from({ length: dim(y,m) }, (_, i) => exesDia(y, m, i+1)).flat();
+const FEITO = '<svg width="11" height="11" viewBox="0 0 14 14" role="img" aria-label="Feito"><circle cx="7" cy="7" r="7" fill="#22C55E"/><path d="M4 7.2l2.1 2.1L10.2 5" fill="none" stroke="#062012" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const chipExe = e => '<button class="chip fina exe" data-act="exe" data-id="' + esc(e.id) + '" data-d="' + e.d + '" data-ord="' + esc(e.id) + '" title="' + esc(EX.nome(e)) + '"><b>' + esc(EX.nome(e)) + '</b><span>' + EX.durTxt(e.min) + '</span>' + (e.sit === 1 ? FEITO : '') + '</button>';
+const passa = e => isAcad(e) ? S.mostra.acad : S.mostra.trab;
+const MOSTRA = [['trab','Trabalho'],['acad','Atividades acadêmicas'],['exe','Exercício físico']];
+const mostrarHtml = cl => '<div class="mos ' + cl + '" role="group" aria-label="Mostrar na agenda">' + MOSTRA.map(([k,n]) => { const on = S.mostra[k];
+  return '<button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-act="mostra" data-v="' + k + '"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="5" fill="' + (on ? '#E8ECF2' : '#0E121A') + '" stroke="' + (on ? '#E8ECF2' : '#6E7890') + '" stroke-width="1.5"/>' + (on ? '<path d="M5 9.2l2.7 2.7L13 6.4" fill="none" stroke="#0B0E13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' : '') + '</svg>' + n + '</button>'; }).join('') + '</div>';
 function calendar() {
   const y = S.y, m = S.m, mo = getMo(y,m), info = dayMarks(y,m,mo), allMarks = marksOf(y,m,mo);
   const first = new Date(y, m, 1), start = new Date(first); start.setDate(1 - ((first.getDay()+6)%7));
   const last = new Date(y, m, dim(y,m)), tail = 6 - ((last.getDay()+6)%7);
   const days = Math.round((last - start)/864e5) + 1 + tail;
   const today = new Date();
-  let h = '<section class="calcard"><div class="scroll"><div class="cal"><div class="wh"><span></span>' + ['SEG','TER','QUA','QUI','SEX','SAB','DOM'].map(d => '<span>' + d + '</span>').join('') + '</div>';
+  let h = '<section class="calcard">' + mostrarHtml('lin') + '<div class="scroll"><div class="cal"><div class="wh"><span></span>' + ['SEG','TER','QUA','QUI','SEX','SAB','DOM'].map(d => '<span>' + d + '</span>').join('') + '</div>';
   for (let w = 0; w < days/7; w++) {
     h += '<div class="wk">';
     ['M','T','N'].forEach((sl,r) => h += '<div class="lb" style="grid-column:1;grid-row:' + (r+2) + '">' + SLN[sl] + '</div>');
@@ -509,22 +550,25 @@ function calendar() {
       }
       const cls = inf.hol ? 'hol' : inf.fol ? 'fol' : '', tg = dayTag(inf);
       h += '<button class="dh ' + cls + (isToday ? ' today' : '') + '" style="grid-column:' + col + ';grid-row:1" data-act="day" data-d="' + d + '" aria-label="Dia ' + d + '" title="' + esc(tg.t) + '"><b>' + d + '</b><i>' + tg.h + '</i></button>';
-      const es = mo.entries.filter(e => e.d === d);
+      const es = mo.entries.filter(e => e.d === d), xs = S.mostra.exe ? exesDia(y, m, d) : [];
       const merged = es.some(e => e.kind === 'pd');
       ['M','T','N'].forEach((sl, r) => {
         if (merged && sl === 'T') return;
         const slots = merged && sl === 'M' ? ['M','T'] : [sl];
-        let inner = '';
-        es.filter(e => slots.includes(e.slot)).forEach(e => {
-          const meta = e.rep ? 'repassado' : isAcad(e) ? acadName(e) : (e.value ? brl0(e.value) : '');
+        const cx = [];                                             // caixas do quadro: exercícios, turnos e eventos
+        xs.filter(e => slots.includes(e.p)).forEach(e => cx.push([e.id, chipExe(e)]));
+        es.filter(e => slots.includes(e.slot) && passa(e)).forEach(e => {
+          const meta = e.rep ? 'repassado' : isAcad(e) ? acadName(e) : (e.value ? brl0(e.value) : ''), f1 = fina(e);
           const lab = chipLabel(e) + (e.rep ? ' → ' + e.rep : '');
-          inner += '<button class="chip" style="' + chipStyle(e) + '" data-act="edit" data-id="' + esc(e.id) + '"' + (e.topic ? ' title="Tema: ' + esc(e.topic) + '"' : '') + '><b>' + esc(lab) + '</b>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</button>';
+          cx.push([e.id, '<button class="chip' + (f1 ? ' fina' : '') + '" style="' + chipStyle(e) + '" data-act="edit" data-id="' + esc(e.id) + '" data-ord="' + esc(e.id) + '"' + (e.topic ? ' title="Tema: ' + esc(e.topic) + '"' : f1 && e.rep ? ' title="' + esc(lab) + '"' : '') + '><b>' + esc(lab) + '</b>' + (meta && !(f1 && e.rep) ? (f1 ? '<span>' : '<small>') + esc(meta) + (f1 ? '</span>' : '</small>') : '') + '</button>']);
         });
         allMarks.filter(k => k.type === 'evento' && k.kind === 'evento' && k.slot !== 'D' && slots.includes(k.slot) && k.d === d).forEach(k => {
-          inner += '<button class="chip" style="background:#3A1B33;color:#F7C6DE;border:1px solid transparent" data-act="mark" data-id="' + esc(k.id) + '"><b>' + esc(k.desc || 'Evento') + '</b></button>';
+          cx.push([k.id, '<button class="chip" style="background:#3A1B33;color:#F7C6DE;border:1px solid transparent" data-act="mark" data-id="' + esc(k.id) + '" data-ord="' + esc(k.id) + '"><b>' + esc(k.desc || 'Evento') + '</b></button>']);
         });
+        const chave = iso(y, m, d) + sl, ord = ((S.exe[EX.doc(chave)] || {}).ord || {})[chave];
+        let inner = cx.map((c, i) => [c, EX.pos(ord, c[0]), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(c => c[0][1]).join('');
         if (slots.length === 1) inner += '<button class="add" data-act="new" data-d="' + d + '" data-slot="' + sl + '" aria-label="Adicionar em ' + d + ', ' + SLN[sl] + '">+</button>';
-        h += '<div class="c ' + cls + (slots.length > 1 ? ' span' : '') + '" style="grid-column:' + col + ';grid-row:' + (r+2) + (slots.length > 1 ? ' / span 2' : '') + '">' + inner + '</div>';
+        h += '<div class="c ' + cls + (slots.length > 1 ? ' span' : '') + (cx.length > 1 ? ' var' : '') + '" data-cel="' + chave + '" style="grid-column:' + col + ';grid-row:' + (r+2) + (slots.length > 1 ? ' / span 2' : '') + '">' + inner + '</div>';
       });
     }
     h += '</div>';
@@ -532,35 +576,38 @@ function calendar() {
   return h + '</div></div></section>';
 }
 function listView() {
-  const y = S.y, m = S.m, mo = getMo(y,m), info = dayMarks(y,m,mo), so = { M:0, T:1, N:2, D:-1 }, lf = S.lf;
-  const filtered = lf.svc !== 'all' || lf.tp !== 'all';
-  const pass = e => (lf.svc === 'all' || e.svc === lf.svc) && (lf.tp === 'all' || (lf.tp === 'acad' ? isAcad(e) : !isAcad(e)));
+  const y = S.y, m = S.m, mo = getMo(y,m), so = { M:0, T:1, N:2, D:-1 }, lf = S.lf, todos = lf.svc === 'all', cel = innerWidth < 700;
+  const pass = e => (todos || e.svc === lf.svc) && passa(e);
   const rows = []; let n = 0, hrs = 0, gross = 0;
+  const dia = d => WD[new Date(y,m,d).getDay()] + ' ' + pad(d);
+  const linha = (o, act, dd, dot, nome, per, val) => '<button class="lin1" data-act="' + act + '" data-id="' + esc(o.id) + '"' + dd + '><span class="q">' + dia(o.d) + '</span><span class="dot" style="background:' + dot + '"></span><span class="n">' + esc(nome) + '<i> · ' + per + '</i></span><span class="v">' + val + '</span></button>';
   mo.entries.filter(pass).forEach(e => {
     if (!e.rep) { n++; hrs += entryHours(e); if (!isAcad(e)) gross += e.value || 0; }
-    rows.push({ d:e.d, o:so[e.slot], html:
-    '<td class="nw">' + WD[new Date(y,m,e.d).getDay()] + ' ' + pad(e.d) + '</td><td>' + (e.kind === 'pd' ? 'Manhã + Tarde' : SLN[e.slot]) + '</td>' +
-    '<td><span style="display:inline-flex;align-items:center;gap:8px"><span class="dot" style="background:' + SV[e.svc].c + '"></span>' + esc(chipLabel(e, true)) + '</span></td>' +
-    '<td' + (e.topic ? ' title="Tema: ' + esc(e.topic) + '"' : '') + '>' + esc(e.svc === 'estudo' ? 'Estudo · ' + fmtH(e.hours || 2) : e.svc === 'aula' ? 'Aula · ' + (e.place || '') : isAcad(e) ? HSI[e.hsi].name : KS[e.kind]) + (e.rep ? ' · repassado → ' + esc(e.rep) : '') + '</td>' +
-    '<td class="nw" style="text-align:right">' + (isAcad(e) || !e.value ? '—' : brl(e.value)) + '</td>', act:'edit', id:e.id }); });
+    const per = e.kind === 'pd' ? 'Manhã + Tarde' : SLN[e.slot];
+    rows.push({ d:e.d, o:so[e.slot], html: cel
+      ? linha(e, 'edit', '', SV[e.svc].c, chipLabel(e) + (e.rep ? ' → ' + e.rep : ''), per.toLowerCase(), esc(e.rep ? 'repassado' : isAcad(e) ? acadName(e) : e.value ? brl0(e.value) : '—'))
+      : '<tr class="click" data-act="edit" data-id="' + esc(e.id) + '" tabindex="0"><td class="nw">' + dia(e.d) + '</td><td>' + per + '</td>' +
+        '<td><span style="display:inline-flex;align-items:center;gap:8px"><span class="dot" style="background:' + SV[e.svc].c + '"></span>' + esc(chipLabel(e, true)) + '</span></td>' +
+        '<td' + (e.topic ? ' title="Tema: ' + esc(e.topic) + '"' : '') + '>' + esc(e.svc === 'estudo' ? 'Estudo · ' + fmtH(e.hours || 2) : e.svc === 'aula' ? 'Aula · ' + (e.place || '') : isAcad(e) ? acadName(e) : KS[e.kind]) + (e.rep ? ' · repassado → ' + esc(e.rep) : '') + '</td>' +
+        '<td class="nw" style="text-align:right">' + (isAcad(e) || !e.value ? '—' : brl(e.value)) + '</td></tr>' }); });
+  if (S.mostra.exe && todos) exesMes(y, m).forEach(e => { const d = +e.d.slice(8), dur = EX.durTxt(e.min), ok = e.sit === 1 ? FEITO : '';
+    rows.push({ d, o:so[e.p], html: cel ? linha({ id:e.id, d }, 'exe', ' data-d="' + e.d + '"', EX.COR.ponto, EX.nome(e), SLN[e.p].toLowerCase(), dur + ok)
+      : '<tr class="click" data-act="exe" data-id="' + esc(e.id) + '" data-d="' + e.d + '" tabindex="0"><td class="nw">' + dia(d) + '</td><td>' + SLN[e.p] + '</td><td><span style="display:inline-flex;align-items:center;gap:8px"><span class="dot" style="background:' + EX.COR.ponto + '"></span>' + esc(EX.nome(e)) + '</span></td><td>Exercício físico</td><td class="nw" style="text-align:right"><span style="display:inline-flex;align-items:center;gap:8px">' + ok + dur + '</span></td></tr>' }); });
   rows.sort((a,b) => a.d - b.d || a.o - b.o);
-  const fb = (key, v, label) => '<button type="button" class="opt pl' + (lf[key] === v ? ' on' : '') + '" data-act="lf" data-k="' + key + '" data-v="' + v + '">' + label + '</button>';
-  const bar = '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">' +
-    '<div class="opts" role="group" aria-label="Filtrar por serviço">' + fb('svc','all','Todos os serviços') + HORD.concat(LEGACY.filter(sv => mo.entries.some(e => e.svc === sv))).map(sv => fb('svc', sv, sv === 'hsi' ? 'HSI' : SV[sv].name)).join('') + '</div>' +
-    '<div class="opts" role="group" aria-label="Filtrar por tipo">' + fb('tp','all','Trabalho + Acadêmico') + fb('tp','trab','Trabalho') + fb('tp','acad','Acadêmico') + '</div>' +
-    (filtered ? '<div class="note" style="font-size:12.5px;color:var(--soft)">' + n + ' lançamento' + (n === 1 ? '' : 's') + ' · ' + fmtH(hrs) + (lf.tp !== 'acad' && lf.svc !== 'aula' ? ' · bruto ' + brl(gross) + ' · líquido ' + brl(gross * rateFor(y, m, lf.svc !== 'all' ? lf.svc : 'rd', mo)) : '') + '</div>' : '') + '</div>';
+  const fb = (v, label) => '<button type="button" class="opt pl' + (lf.svc === v ? ' on' : '') + '" data-act="lf" data-k="svc" data-v="' + v + '">' + label + '</button>';
+  const tudo = todos && S.mostra.trab && S.mostra.acad && S.mostra.exe, bar = mostrarHtml('lin') + '<div class="opts" role="group" aria-label="Filtrar por serviço" style="margin-bottom:14px">' + fb('all','Todos os serviços') + HORD.concat(LEGACY.filter(sv => mo.entries.some(e => e.svc === sv))).map(sv => fb(sv, sv === 'hsi' ? 'HSI' : SV[sv].name)).join('') + '</div>' +
+    (!todos ? '<div class="note" style="font-size:12.5px;color:var(--soft);margin-bottom:14px">' + n + ' lançamento' + (n === 1 ? '' : 's') + ' · ' + fmtH(hrs) + (PAID.includes(lf.svc) && S.mostra.trab ? ' · bruto ' + brl(gross) + ' · líquido ' + brl(gross * rateFor(y, m, lf.svc, mo)) : '') + '</div>' : '');
   return '<section class="calcard" style="padding:18px"><h2 style="font-family:var(--dis);font-size:18px;margin:0 0 12px">Lançamentos do mês</h2>' + bar +
-    (rows.length ? '<div class="scroll"><table class="ltab" style="min-width:560px"><thead><tr><th style="text-align:left">Dia</th><th style="text-align:left">Período</th><th style="text-align:left">Serviço</th><th style="text-align:left">Tipo</th><th>Valor</th></tr></thead><tbody>' +
-      rows.map(r => '<tr class="click" data-act="' + r.act + '" ' + (r.act === 'hol' ? 'data-d="' + r.id + '"' : 'data-id="' + esc(r.id) + '"') + ' tabindex="0">' + r.html + '</tr>').join('') + '</tbody></table></div>'
-      : '<div class="empty">' + (filtered ? 'Nenhum lançamento com esses filtros.' : 'Nenhum turno ou atividade acadêmica neste mês. Use “+ Novo turno” para começar.') + '</div>') + '</section>';
+    (!rows.length ? '<div class="empty">' + (tudo ? 'Nenhuma atividade neste mês. Use “+ Novo” para começar.' : 'Nenhum lançamento com esses filtros.') + '</div>' : cel ? rows.map(r => r.html).join('')
+      : '<div class="scroll"><table class="ltab" style="min-width:560px"><thead><tr><th style="text-align:left">Dia</th><th style="text-align:left">Período</th><th style="text-align:left">Serviço</th><th style="text-align:left">Tipo</th><th>Valor</th></tr></thead><tbody>' + rows.map(r => r.html).join('') + '</tbody></table></div>') + '</section>';
 }
 function side(st) {
   const lg = [['Rede D’Or','background:' + SV.rd.c,''],['Hospital Municipal','background:' + SV.hm.c,''],['RBD','background:' + SV.rbd.c,''],['Hospital Santa Izabel','background:' + SV.hsi.c,''],
     ['Trabalho','background:' + HSI.trab.bg,'padding-left:16px'],['Prescrição','background:' + HSI.presc.bg + ';border:1px solid ' + HSI.presc.bd,'padding-left:16px'],['Pré-laudo','background:' + HSI.laudo.bg + ';border:1px dashed ' + HSI.laudo.bd,'padding-left:16px'],
-    ['Aula / Estudo','background:' + SV.aula.c,''],['Feriado','background:#2A2145',''],['Folga / Evento','background:#3A1B33',''],['Repasse','border:1px dashed #3A4357','']];
+    ['Aula / Estudo','background:' + SV.aula.c,''],['Exercício físico','background:' + EX.COR.ponto,''],['Feriado','background:#2A2145',''],['Folga / Evento','background:#3A1B33',''],['Repasse','border:1px dashed #3A4357','']];
   lg.splice(7, 0, ...LEGACY.filter(s => st.n[s] > 0 || st.h[s] > 0).map(s => [SV[s].name, 'background:' + SV[s].c, '']));
   const legend = '<div class="card"><h2>Legenda</h2><div class="legend">' + lg.map(([n,s,ind]) => '<div style="' + ind + '"><span class="sw" style="' + s + '"></span>' + n + '</div>').join('') + '</div></div>';
-  const kinds = ['pn','pd','cin','mt','turno','fellow','leitos','rbdT','aula','estudo'].filter(k => st.kc[k] > 0);
+  const kinds = ['pn','pd','cin','mt','turno','fellow','fellowN','leitos','rbdT','aula','estudo'].filter(k => st.kc[k] > 0);
   const bank = '<table class="bank"><colgroup><col><col style="width:50px"><col style="width:34px"><col style="width:52px"></colgroup><thead><tr><th>Tipo</th><th>Horas</th><th>Nº</th><th>Total</th></tr></thead><tbody>' +
     kinds.map(k => '<tr><td>' + KP[k] + '</td><td style="color:var(--mut)">' + (k === 'estudo' ? '—' : KHB[k]) + '</td><td>' + st.kc[k] + '</td><td style="font-weight:600">' + fmtH(st.kh[k] || 0) + '</td></tr>').join('') + '</tbody></table>';
   let hs = '';
@@ -582,7 +629,7 @@ function side(st) {
       '<div class="lst">' + mix.map(([n,h,c]) => '<div><span class="dot" style="background:' + c + '"></span><span class="nm">' + n + '</span><span class="h">' + fmtH(h) + '</span><span class="p">' + Math.round(h/st.hAll*100) + '%</span></div>').join('') +
       '<div style="border-top:1px solid #20263A;padding-top:8px"><span class="dot"></span><span class="nm">Total</span><span class="h">' + fmtH(st.hAll) + '</span><span class="p">100%</span></div></div>';
   } else hs = '<div class="sub">Sem horas lançadas neste mês.</div>';
-  return '<aside class="side">' + legend + '<div class="card"><h2>Banco de horas</h2>' + bank + hs + '</div></aside>';
+  return '<aside class="side"><div class="card mcard" style="padding-bottom:12px"><h2 style="margin-bottom:6px">Mostrar</h2>' + mostrarHtml('') + '</div>' + legend + '<div class="card"><h2>Banco de horas</h2>' + bank + hs + '</div></aside>';
 }
 function finance(st) {
   const mo = getMo(S.y, S.m);
@@ -709,16 +756,26 @@ function fixForm(f) {
   const pls = placesFor(f.svc, f.kind); if (!pls.includes(f.place)) f.place = pls[0] || '';
   return f;
 }
+const HSI_AC = ['presc','laudo'];
+const ehAcad = f => f.svc === 'aula' || f.svc === 'estudo' || (f.svc === 'hsi' && f.hsi !== 'trab');
 function openForm(o) {
-  const base = { type:'form', mode:'turno', id:null, origY:null, origM:null, y:S.y, m:S.m, d:1, cy:S.y, cm:S.m, showCal:false, per:'M', svc:'rd', kind:'turno', hsi:'trab', place:'HSR', value:null, rep:false, repName:'', ev:'D', ek:'folga', repeat:false, cake:false, aulaCat:'Mentoria', aulaOther:'', topic:'', hours:'2', rec:'none', until:'', series:'', desc:'' };
+  const base = { type:'form', mode:'turno', cat:'trab', ex:'box', wk:'', exn:'', dur:'45', durx:'', perg:false, id:null, origY:null, origM:null, y:S.y, m:S.m, d:1, cy:S.y, cm:S.m, showCal:false, per:'M', svc:'rd', kind:'turno', hsi:'trab', place:'HSR', value:null, rep:false, repName:'', ev:'D', ek:'folga', repeat:false, cake:false, aulaCat:'Mentoria', aulaOther:'', topic:'', hours:'2', rec:'none', until:'', series:'', desc:'' };
   M = fixForm(Object.assign(base, o)); M.cy = M.y; M.cm = M.m; renderModal();
 }
 function editEntry(id) {
   const mo = getMo(S.y,S.m), e = mo.entries.find(x => x.id === id); if (!e) return;
-  openForm({ id, origY:S.y, origM:S.m, d:e.d, per: e.kind === 'pd' ? 'M' : e.slot, svc:e.svc, kind: e.kind, hsi: e.hsi || 'trab', place:e.place,
+  openForm({ id, origY:S.y, origM:S.m, cat: isAcad(e) && !e.acad ? 'acad' : 'trab', d:e.d, per: e.kind === 'pd' ? 'M' : e.slot, svc:e.svc, kind: e.kind, hsi: e.hsi || 'trab', place:e.place,
     value: e.value !== null ? brl(e.value) : '', rep: !!e.rep, repName: e.rep || '',
     aulaCat: e.svc === 'aula' ? (AULA_CATS.includes(e.place) ? e.place : 'Outro') : 'Mentoria', aulaOther: e.svc === 'aula' && !AULA_CATS.includes(e.place) && e.place !== 'Outro' ? e.place : '', topic: e.topic || '', series: e.series || '', rs: e.rs || 0, acad: !!e.acad, hours: e.hours ? String(e.hours).replace('.', ',') : '2' });
 }
+/* exercício: o que veio do app Treino só pode ser consultado; o resto pode ser alterado aqui */
+function editExe(id, d) {
+  const e = EX.dia(d, S.exe[EX.doc(d)], regsDe(d)).find(x => x.id === id); if (!e) return;
+  if (e.reg) { M = { type:'reg', e }; renderModal(); return; }
+  const [y, m, dd] = d.split('-').map(Number), fixa = EX.DUR.includes(e.min);
+  openForm({ mode:'exe', id, y, m: m-1, d: dd, per: e.p, ex: e.tp, wk: e.wk || '', exn: e.n || '', dur: fixa ? String(e.min) : 'x', durx: fixa ? '' : String(e.min || ''), series: e.s || '', antes: e });
+}
+const durDe = f => EX.EST[f.ex] || (f.dur === 'x' ? Math.min(1440, Math.round(parse(f.durx) || 0)) : +f.dur);
 function editMark(id) {
   const k = marksOf(S.y,S.m).find(x => x.id === id); if (!k) return;
   openForm({ id, origY:S.y, origM:S.m, mode: k.type === 'feriado' ? 'feriado' : 'evento', d:k.d, ev:k.slot, ek: k.kind || 'folga', desc:k.desc, repeat: !!k.rec, cake: k.icon === 'cake' });
@@ -729,19 +786,28 @@ function renderModal() {
   document.body.style.overflow = 'hidden';
   let h = '';
   if (M.type === 'form') h = formHtml();
+  else if (M.type === 'reg') { const e = M.e, [y, m, d] = e.d.split('-').map(Number), li = (a, b) => '<div class="vrow" style="min-height:44px;padding-right:14px"><span>' + a + '</span><b style="font-weight:600">' + b + '</b></div>';
+    h = '<div class="hd"><h3>' + esc(EX.nome(e)) + '</h3><button class="x" data-m="close" aria-label="Fechar">✕</button></div><div class="f">' + li('Data', WD[new Date(y, m-1, d).getDay()] + ', ' + pad(d) + '/' + pad(m) + '/' + y) + li('Período', SLN[e.p]) + li('Duração', EX.durTxt(e.min) || '—') + li('Registrado no', 'Treino') + '</div><div class="foot"><a class="btn pri" href="saude.html#treinos" style="text-decoration:none">Ver no Saúde</a></div>'; }
   else if (M.type === 'vals') h = valsHtml();
   else if (M.type === 'goal') h = goalHtml();
   else if (M.type === 'hol') h = '<div class="hd"><h3>Feriado</h3><button class="x" data-m="close" aria-label="Fechar">✕</button></div><div class="msg">' + esc(M.name) + ' — ' + pad(M.d) + '/' + pad(M.m+1) + '/' + M.y + '</div>' +
     '<div class="foot"><button class="btn del" data-m="holhide">Ocultar este feriado</button><button class="btn pri" data-m="holnew">Lançar turno neste dia</button></div>';
-  root.innerHTML = '<div class="ov" data-m="ovl"><div class="sh" role="dialog" aria-modal="true" tabindex="-1">' + h + '</div></div>';
+  const ov0 = root.querySelector('.ov'), rola = ov0 ? ov0.scrollTop : 0;      // a cada toque, a janela fica onde estava
+  root.innerHTML = '<div class="ov" data-m="ovl"><div class="sh' + (ov0 ? '' : ' abre') + '" role="dialog" aria-modal="true" tabindex="-1">' + h + '</div></div>';
+  root.firstElementChild.scrollTop = rola;
   const sh = root.querySelector('.sh'); if (sh && !sh.contains(document.activeElement)) sh.focus({ preventScroll:true });
 }
 function formHtml() {
-  const f = M, edit = !!f.id, ac = f.svc === 'aula' || f.svc === 'estudo' || (f.svc === 'hsi' && f.hsi !== 'trab');
-  const title = f.mode === 'turno' ? (edit ? 'Editar turno' : 'Novo turno') : f.mode === 'feriado' ? (edit ? 'Editar feriado' : 'Novo feriado') : (edit ? 'Editar folga / evento' : 'Nova folga / evento');
+  const f = M, edit = !!f.id, ac = ehAcad(f), exe = f.mode === 'exe', passou = iso(f.y, f.m, f.d) < EX.hoje();
+  const title = !edit ? 'Nova atividade' : exe ? 'Editar exercício' : f.mode === 'turno' ? 'Editar atividade' : f.mode === 'feriado' ? 'Editar feriado' : 'Editar folga / evento';
   const opt = (on, attrs, label, extra) => '<button type="button" class="opt ' + (extra || '') + (on ? ' on' : '') + '" ' + attrs + '>' + label + '</button>';
+  const caixas = l => '<div class="svcs">' + l.map(([on, at, n, c]) => '<button type="button" class="svc' + (on ? ' on' : '') + '" style="' + (on ? 'border-color:' + c : '') + '" ' + at + '><span class="dot" style="width:12px;height:12px;background:' + c + '"></span>' + n + '</button>').join('') + '</div>';
+  const periodos = () => '<div class="f"><span>Período</span><div class="opts">' + ['M','T','N'].map(v => opt(f.per === v, 'data-m="per" data-v="' + v + '"', SLN[v])).join('') + '</div></div>';
+  const repeticao = () => '<div class="f"><span>Repetição</span><div class="opts">' + [['none','Não repete'],['w','Fixo (semanal)'],['q','Quinzenal']].map(([v,n]) => opt(f.rec === v, 'data-m="rec" data-v="' + v + '"', n)).join('') + '</div>' +
+    (f.rec !== 'none' ? '<label class="fl" for="funtil" style="margin-top:4px">Repetir até</label><input id="funtil" type="date" class="in" data-in="until" value="' + esc(f.until) + '"><span class="fl" id="rcount">' + recText() + '</span>' : '') + '</div>';
   let h = '<div class="hd"><h3>' + title + '</h3><button class="x" data-m="close" aria-label="Fechar">✕</button></div>';
-  if (!edit) h += '<div class="seg" style="background:#0E121A">' + [['turno','Turno'],['feriado','Feriado'],['evento','Folga / Evento']].map(([v,n]) => '<button type="button" style="flex:1;height:40px" class="' + (f.mode === v ? 'on' : '') + '" data-m="mode" data-v="' + v + '">' + n + '</button>').join('') + '</div>';
+  const cat = f.mode === 'turno' ? f.cat : f.mode, CATS = [['trab','Trabalho'],['acad','Atividades acadêmicas'],['exe','Exercício físico'],['evento','Folga / Evento'],['feriado','Feriado']];
+  if (!edit || (f.mode === 'turno' && !f.acad)) h += '<div class="seg cats">' + CATS.filter(c => !edit || c[0] === 'trab' || c[0] === 'acad').map(([v,n]) => '<button type="button" class="' + (cat === v ? 'on' : '') + '" data-m="cat" data-v="' + v + '">' + n + '</button>').join('') + '</div>';
   // data
   const dt = new Date(f.y, f.m, f.d);
   h += '<div class="f"><span>Data</span><button type="button" class="datebtn" data-m="cal" aria-expanded="' + f.showCal + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B95A7" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span style="flex:1;font-size:16px">' + WD[dt.getDay()] + ', ' + pad(f.d) + '/' + pad(f.m+1) + '/' + f.y + '</span><span style="color:var(--mut)">' + (f.showCal ? '▴' : '▾') + '</span></button>';
@@ -756,7 +822,15 @@ function formHtml() {
     h += '</div><div class="note" style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap"><span>• dia com lançamento</span><span style="color:#C4B5FD">■ feriado</span><span style="color:#F0A6CA">■ folga</span></div></div>';
   }
   h += '</div>';
-  if (f.mode !== 'turno') {
+  if (exe) {
+    h += periodos() + '<div class="f"><span>Exercício</span>' + caixas(Object.keys(EX.TP).map(k => [f.ex === k, 'data-m="ex" data-v="' + k + '"', EX.TP[k], EX.COR.ponto])) + '</div>';
+    if (f.ex === 'mus') h += '<div class="f"><span>Treino</span><div class="opts">' + [['','Não especificado']].concat(Object.entries(EX.WK)).map(([v,n]) => opt(f.wk === v, 'data-m="wk" data-v="' + v + '"', n, 'pl')).join('') + '</div></div>';
+    if (f.ex === 'out') h += '<div class="f"><label for="fexn">Nome</label><input id="fexn" class="in" data-in="exn" value="' + esc(f.exn) + '" placeholder="Ex.: Remada, bicicleta, funcional" maxlength="40"></div>';
+    if (!EX.EST[f.ex]) h += '<div class="f"><span>Duração</span><div class="opts">' + EX.DUR.map(v => opt(f.dur === String(v), 'data-m="dur" data-v="' + v + '" style="padding:0 6px"', EX.durTxt(v))).join('') + opt(f.dur === 'x', 'data-m="dur" data-v="x" style="padding:0 6px"', 'Outra') + '</div>' +
+      (f.dur === 'x' ? '<input class="in" data-in="durx" value="' + esc(f.durx) + '" placeholder="Duração em minutos" inputmode="numeric" aria-label="Duração em minutos">' : '') + '</div>';
+    h += !edit ? repeticao() : f.series ? '<div class="msg">Este exercício faz parte de uma série que se repete. As alterações valem só para ele.</div>' : '';
+    h += '<div class="sum dois"><div><small>Duração' + (EX.EST[f.ex] ? ' estimada' : '') + '</small><b id="sdur">' + (EX.durTxt(durDe(f)) || '—') + '</b></div><div>' + (passou ? '<small>Entra como</small><b>Feito, nos dois apps</b>' : '<small>Vai para</small><b>Saúde · Plano da semana</b>') + '</div></div>';
+  } else if (f.mode !== 'turno') {
     const dl = f.mode === 'feriado' ? 'Descrição (opcional, não aparece no calendário)' : f.ek === 'folga' ? 'Descrição (opcional, não aparece no calendário)' : 'Descrição (aparece no calendário — use um texto curto)';
     h += '<div class="f"><label for="fdesc">' + dl + '</label><input id="fdesc" class="in" data-in="desc" value="' + esc(f.desc) + '" maxlength="' + (f.ek === 'evento' && f.mode === 'evento' ? 40 : 80) + '"></div>';
     if (f.mode === 'evento') {
@@ -766,14 +840,14 @@ function formHtml() {
     h += '<div class="f"><label class="chk"><input type="checkbox" data-in="repeat"' + (f.repeat ? ' checked' : '') + '> Repetir todos os anos</label>' +
       (f.mode === 'evento' && f.ek === 'evento' ? '<label class="chk"><input type="checkbox" data-in="cake"' + (f.cake ? ' checked' : '') + '> Aniversário</label>' : '') + '</div>';
   } else {
-    h += '<div class="f"><span>Período</span><div class="opts">' + ['M','T','N'].map(v => opt(f.per === v, 'data-m="per" data-v="' + v + '"', SLN[v])).join('') + '</div></div>';
-    h += '<div class="f"><span>Serviço</span><div class="svcs">' + HORD.concat(SV[f.svc] && SV[f.svc].legacy ? [f.svc] : []).map(s => '<button type="button" class="svc' + (f.svc === s ? ' on' : '') + '" style="' + (f.svc === s ? 'border-color:' + SV[s].c : '') + '" data-m="svc" data-v="' + s + '"><span class="dot" style="width:12px;height:12px;background:' + SV[s].c + '"></span>' + SV[s].name + '</button>').join('') + '</div></div>';
+    h += periodos();
+    if (f.cat === 'acad') h += '<div class="f"><span>Atividade</span>' + caixas([['aula','Aula',SV.aula.c],['estudo','Estudo',SV.estudo.c],['presc','HSI · Prescrição',SV.hsi.c],['laudo','HSI · Pré-laudo',SV.hsi.c]].map(([v,n,c]) => [f.svc === v || (f.svc === 'hsi' && f.hsi === v), 'data-m="atv" data-v="' + v + '"', n, c])) + '</div>';
+    else h += '<div class="f"><span>Serviço</span>' + caixas(ORDER.concat(SV[f.svc].legacy ? [f.svc] : []).map(v => [f.svc === v, 'data-m="svc" data-v="' + v + '"', SV[v].name, SV[v].c])) + '</div>';
     if (f.svc === 'estudo') h += '<div class="f"><label for="fhours">Duração (horas)</label><input id="fhours" class="in" data-in="hours" value="' + esc(f.hours) + '" inputmode="decimal" placeholder="Ex.: 2 ou 1,5" style="max-width:160px"></div>' +
-      '<div class="f"><label for="ftopic">Tema do estudo (aparece ao passar o mouse)</label><input id="ftopic" class="in" data-in="topic" value="' + esc(f.topic) + '" placeholder="Ex.: Revisão de arritmias" maxlength="120"></div>';
+      '<div class="f"><label for="ftopic">Tema do estudo</label><input id="ftopic" class="in" data-in="topic" value="' + esc(f.topic) + '" placeholder="Ex.: Revisão de arritmias" maxlength="120"></div>';
     if (f.svc === 'aula') h += '<div class="f"><span>Categoria</span><div class="opts">' + AULA_CATS.concat('Outro').map(c => opt(f.aulaCat === c, 'data-m="acat" data-v="' + c + '"', c)).join('') + '</div>' +
       (f.aulaCat === 'Outro' ? '<input class="in" data-in="aulaOther" value="' + esc(f.aulaOther) + '" placeholder="Escreva a categoria" maxlength="30" aria-label="Outra categoria">' : '') + '</div>' +
-      '<div class="f"><label for="ftopic">Tema da aula (aparece ao passar o mouse sobre a aula)</label><input id="ftopic" class="in" data-in="topic" value="' + esc(f.topic) + '" placeholder="Ex.: Abordagem do IAM com supra" maxlength="120"></div>';
-    if (f.svc === 'hsi') h += '<div class="f"><span>Tipo</span><div class="opts">' + Object.keys(HSI).map(k => opt(f.hsi === k, 'data-m="hsi" data-v="' + k + '"', HSI[k].name)).join('') + '</div></div>';
+      '<div class="f"><label for="ftopic">Tema da aula</label><input id="ftopic" class="in" data-in="topic" value="' + esc(f.topic) + '" placeholder="Ex.: Abordagem do IAM com supra" maxlength="120"></div>';
     const pp = f.svc === 'hsi' && f.hsi === 'presc' && f.per !== 'N';
     if (pp) h += '<div class="f"><span>Tipo de turno</span><div class="opts">' + ['turno','pd'].map(k => opt((f.kind === 'pd' ? 'pd' : 'turno') === k, 'data-m="kind" data-v="' + k + '"', k === 'pd' ? 'Plantão de prescrição · 12h' : 'Turno · 6h', 'pl')).join('') + '</div></div>';
     if (!ac) h += '<div class="f"><span>Tipo de turno</span><div class="opts">' + kindsFor(f.svc, f.per).map(k => opt(f.kind === k, 'data-m="kind" data-v="' + k + '"', KL[k], 'pl')).join('') + '</div></div>';
@@ -784,18 +858,18 @@ function formHtml() {
       const val = f.value !== null ? f.value : (def ? brl(def) : '');
       h += '<div class="f"><label for="fval" style="display:flex;justify-content:space-between"><span>Valor bruto</span><span>' + (f.value !== null ? 'editado neste turno' : def ? 'valor padrão' : 'sem valor padrão') + '</span></label><input id="fval" class="in" data-in="value" value="' + esc(val) + '" placeholder="R$ 0,00" inputmode="numeric" style="text-align:right"></div>';
     }
-    if (!edit) {
-      h += '<div class="f"><span>Repetição</span><div class="opts">' + [['none','Não repete'],['w','Fixo (toda semana)'],['q','Quinzenal']].map(([v,n]) => opt(f.rec === v, 'data-m="rec" data-v="' + v + '"', n)).join('') + '</div>';
-      if (f.rec !== 'none') h += '<label class="fl" for="funtil" style="margin-top:4px">Repetir até</label><input id="funtil" type="date" class="in" data-in="until" value="' + esc(f.until) + '"><span class="fl" id="rcount">' + recText() + '</span>';
-      h += '</div>';
-    } else if (f.series) h += '<div class="msg">Este lançamento faz parte de uma série que se repete. Alterações valem só para ele; para remover a série a partir daqui, use “Excluir este e os próximos”.</div>';
+    if (!edit) h += repeticao();
+    else if (f.series) h += '<div class="msg">Este lançamento faz parte de uma série que se repete. Alterações valem só para ele; para remover a série a partir daqui, use “Excluir este e os próximos”.</div>';
     if (f.svc === 'rbd' && f.kind === 'pn') h += '<div class="f"><span>Horário da madrugada</span><div class="opts">' + [[0,'—'],[1,'1º'],[2,'2º'],[3,'3º']].map(([v,n]) => opt((f.rs || 0) === v, 'data-m="rs" data-v="' + v + '"', n)).join('') + '</div></div>';
-    if (f.svc !== 'aula' && f.svc !== 'estudo') h += '<div class="f"><label class="chk"><input type="checkbox" data-in="rep"' + (f.rep ? ' checked' : '') + '> Turno repassado para outro colega</label>' + (f.rep ? '<input class="in" data-in="repName" value="' + esc(f.repName) + '" placeholder="Nome do colega" maxlength="60" aria-label="Nome do colega">' : '') + '</div>';
-    h += '<div class="sum"><div><small>Líquido (' + pctTxt(rateFor(f.y, f.m, f.svc, getMo(f.y, f.m))) + ')</small><b id="snet">' + netText() + '</b></div><div><small>Horas</small><b>' + (f.rep ? '—' : f.svc === 'estudo' ? '<span id="shours">' + fmtH(parse(f.hours) || 0) + '</span>' : (f.svc === 'aula' ? 3 : ac ? (pp && f.kind === 'pd' ? 12 : 6) : KH[f.kind]) + 'h') + '</b></div><div><small>Conta como</small><b style="font-family:Inter;font-size:13px;white-space:normal;padding-top:3px">' + (f.rep ? 'Não conta (repasse)' : ac ? 'Acadêmico' : f.kind === 'pn' ? 'Trabalho · plantão noturno' : f.kind === 'cin' ? 'Trabalho · horas noturnas' : 'Trabalho') + '</b></div></div>';
+    if (!ac || f.rep) h += '<div class="f"><label class="chk"><input type="checkbox" data-in="rep"' + (f.rep ? ' checked' : '') + '> Turno repassado para outro colega</label>' + (f.rep ? '<input class="in" data-in="repName" value="' + esc(f.repName) + '" placeholder="Nome do colega" maxlength="60" aria-label="Nome do colega">' : '') + '</div>';
+    const hrs = '<div><small>Horas</small><b>' + (f.rep ? '—' : f.svc === 'estudo' ? '<span id="shours">' + fmtH(parse(f.hours) || 0) + '</span>' : (f.svc === 'aula' ? 3 : ac ? (pp && f.kind === 'pd' ? 12 : prescN({ svc:f.svc, hsi:f.hsi, slot:f.per }) ? 3 : 6) : KH[f.kind]) + 'h') + '</b></div>';
+    h += ac ? '<div class="sum dois">' + hrs + '<div><small>Conta como</small><b>' + (f.rep ? 'Não conta (repasse)' : 'Acadêmico') + '</b></div></div>'
+      : '<div class="sum"><div><small>Líquido (' + pctTxt(rateFor(f.y, f.m, f.svc, getMo(f.y, f.m))) + ')</small><b id="snet">' + netText() + '</b></div>' + hrs + '<div><small>Conta como</small><b style="font-family:Inter;font-size:13px;white-space:normal;padding-top:3px">' + (f.rep ? 'Não conta (repasse)' : f.kind === 'pn' ? 'Trabalho · plantão noturno' : f.kind === 'cin' ? 'Trabalho · horas noturnas' : 'Trabalho') + '</b></div></div>';
   }
   if (edit && f.series && f.mode === 'turno') h += '<button class="btn del" style="justify-content:center;height:44px" data-m="delseries">Excluir este e os próximos da série</button>';
-  h += '<div class="foot">' + (edit ? '<button class="btn del" data-m="delete">Excluir' + (f.series ? ' só este' : '') + '</button>' : '<button class="btn" data-m="close">Cancelar</button>') +
-    '<button class="btn pri" data-m="save">' + (f.mode === 'turno' ? 'Salvar turno' : f.mode === 'feriado' ? 'Salvar feriado' : 'Salvar') + '</button></div>';
+  if (exe && f.perg) return h + '<div class="f"><div class="msg">Cancelar só este dia ou também os próximos?</div><div class="foot"><button class="btn del" style="flex:1" data-m="canc1">Só este dia</button><button class="btn del" style="flex:1" data-m="cancT">Este e os próximos</button></div><button class="btn" style="justify-content:center" data-m="cancN">Voltar</button></div>';
+  h += '<div class="foot">' + (exe && edit ? '<button class="btn del" data-m="canc">Cancelar exercício</button>' : edit ? '<button class="btn del" data-m="delete">Excluir' + (f.series ? ' só este' : '') + '</button>' : '<button class="btn" data-m="close">Cancelar</button>') +
+    '<button class="btn pri" data-m="save">' + (edit ? 'Salvar' : f.mode === 'turno' || exe ? 'Salvar atividade' : f.mode === 'feriado' ? 'Salvar feriado' : 'Salvar') + '</button></div>';
   return h;
 }
 function recDates() {
@@ -811,8 +885,37 @@ function netText() {
   const def = S.settings.values[defKey(f)], v = parse(f.value !== null ? f.value : def);
   return v !== null ? brl(v * rateFor(f.y, f.m, f.svc, getMo(f.y, f.m))) : '—';
 }
+/* grava alterações dos exercícios, com registro no histórico do Saúde (que permite desfazer); devolve o que havia antes */
+function gravaExe(ops, txt) {
+  const volta = ops.map(o => ({ doc:o.doc, p:o.p, v: EX.pega(S.exe[o.doc], o.p) ?? null }));
+  ops.forEach(o => { S.exe[o.doc] = EX.poe(S.exe[o.doc], o.p, o.v); });
+  if (txt) { const em = new Date().toISOString(), id = EX.novoId(); ops = ops.concat({ doc:'saude-hist-' + em.slice(0,7), p:['h', id], v:{ id, em, por:'escala', txt, a: JSON.stringify(volta) } }); }
+  if (!col) { setStatus('local'); render(); return volta; }
+  const FS = firebase.firestore, l = col.firestore.batch();
+  ops.forEach(o => { const d = {}; let x = d; o.p.slice(0,-1).forEach(k => { x = x[k] = {}; }); x[o.p[o.p.length-1]] = o.v == null ? FS.FieldValue.delete() : o.v; l.set(col.doc(o.doc), d, { mergeFields: [new FS.FieldPath(...o.p)] }); });
+  setStatus('saving'); l.commit().then(() => { if (S.status === 'saving' && !pending.size) setStatus('ok'); }, () => setStatus('error'));
+  render(); return volta;
+}
+let tsT = null;
+function aviso(txt, volta) {
+  const el = document.getElementById('ts'); clearTimeout(tsT); if (!txt) { el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="toast"><span>' + esc(txt) + '</span>' + (volta ? '<button type="button">Desfazer</button>' : '') + '</div>';
+  if (volta) el.querySelector('button').onclick = () => { gravaExe(volta, 'Desfeito: ' + txt); aviso(''); };
+  tsT = setTimeout(() => aviso(''), 9000);
+}
+const diaTxt = d => { const [y, m, x] = d.split('-').map(Number); return WD[new Date(y, m-1, x).getDay()] + ', ' + pad(x) + '/' + pad(m); };
+function salvaExe() {
+  const f = M, min = durDe(f), d = iso(f.y, f.m, f.d); if (!(min > 0)) { const i = document.querySelector('[data-in="durx"]'); if (i) i.focus(); return; }
+  if (!f.id && f.rec !== 'none' && !recDates().length) return;
+  const o = { id:f.id, d, p:f.per, tp:f.ex, wk:f.wk, n:f.exn, min, rec:f.rec, ate:f.until }, ops = EX.salva(o, f.antes, () => 1);   // pela Escala, dia que já passou entra como feito
+  M = null; S.y = f.y; S.m = f.m; renderModal(); gravaExe(ops, (f.id ? 'Exercício alterado: ' : 'Exercício: ') + EX.nome(o) + ', ' + diaTxt(d) + (ops.length > 1 && !f.id ? ' e mais ' + (ops.length - 1) : ''));
+}
+function cancelaExe(todos) {
+  const e = M.antes, txt = EX.nome(e) + ' cancelado: ' + diaTxt(e.d) + (todos ? ' e próximos' : ''); M = null; renderModal(); aviso(txt, gravaExe(EX.cancela(e, S.exe, todos), txt));
+}
 function saveForm() {
   const f = M;
+  if (f.mode === 'exe') { salvaExe(); return; }
   // remove original (edição) — pode ter mudado de mês
   const newY = f.y, newM = f.m;
   if (f.mode === 'turno' && f.id && (f.origY !== newY || f.origM !== newM)) {
@@ -923,7 +1026,7 @@ function clearGoal() {
 
 /* ---------- backup ---------- */
 async function exportBackup() {
-  const data = JSON.stringify({ app:'RAFA.IA · Escala', version:1, exportedAt: new Date().toISOString(), settings: S.settings, months: S.months }, null, 1);
+  const data = JSON.stringify({ app:'RAFA.IA · Escala', version:1, exportedAt: new Date().toISOString(), settings: S.settings, months: S.months, exercicios: S.exe }, null, 1);
   const name = 'rafa-ia-escala-backup-' + new Date().toISOString().slice(0,10) + '.json';
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); return; } catch (e) {}
   try { await navigator.clipboard.writeText(data); flash('Backup copiado para a área de transferência (download indisponível aqui).'); } catch (e) { flash('Não foi possível exportar neste dispositivo.'); }
@@ -934,6 +1037,7 @@ function importBackup(file) {
     try {
       const j = JSON.parse(rd.result); if (!j || typeof j.months !== 'object') throw 0;
       Object.keys(j.months).forEach(k => { if (/^m-\d{4}-\d{2}$/.test(k)) { const mo = normMonth(j.months[k]); queue(k, mo); } });
+      if (j.exercicios && col) Object.keys(j.exercicios).forEach(k => { if (/^saude-exe-\d{4}-\d{2}$/.test(k) && j.exercicios[k]) { S.exe[k] = j.exercicios[k]; col.doc(k).set(j.exercicios[k]).catch(() => setStatus('error')); } });
       if (j.settings) { S.settings = normSettings(j.settings); saveSettings(); }
       render(); flash('Backup importado.');
     } catch (e) { flash('Arquivo de backup inválido.'); }
@@ -958,6 +1062,8 @@ app.addEventListener('click', ev => {
   else if (a === 'goals') openGoals();
   else if (a === 'new') { const d = +t.dataset.d || (S.y === now.getFullYear() && S.m === now.getMonth() ? now.getDate() : 1); openForm({ d, per: t.dataset.slot || 'M', showCal: !t.dataset.d }); }
   else if (a === 'edit') editEntry(t.dataset.id);
+  else if (a === 'exe') editExe(t.dataset.id, t.dataset.d);
+  else if (a === 'mostra') { S.mostra[t.dataset.v] = !S.mostra[t.dataset.v]; render(); }
   else if (a === 'mark') editMark(t.dataset.id);
   else if (a === 'day') {
     const d = +t.dataset.d, mo = getMo(S.y,S.m), inf = dayMarks(S.y,S.m,mo)[d] || {};
@@ -970,7 +1076,34 @@ app.addEventListener('click', ev => {
   else if (a === 'lf') { S.lf[t.dataset.k] = t.dataset.v; render(); }
   else if (a === 'hol') { const d = +t.dataset.d, inf = dayMarks(S.y,S.m)[d] || {}; if (inf.builtin) { M = { type:'hol', y:S.y, m:S.m, d, name:inf.builtin }; renderModal(); } }
 });
-app.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('tr[data-act]')) { ev.preventDefault(); ev.target.click(); } });
+app.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('tr[data-act]')) { ev.preventDefault(); ev.target.click(); }
+  if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && ev.target.matches('.c.var .chip')) { const b = ev.target, c = b.parentElement, o = ev.key === 'ArrowUp' ? b.previousElementSibling : b.nextElementSibling; ev.preventDefault(); if (!o || !o.dataset.ord) return; c.insertBefore(b, ev.key === 'ArrowUp' ? o : o.nextSibling); const id = b.dataset.ord; guardaOrdem(c); const n = [...document.querySelectorAll('.chip')].find(x => x.dataset.ord === id); if (n) n.focus(); } });
+/* ---------- ordem das caixas de um mesmo período: arrastar (no celular, segurar e arrastar) ---------- */
+let arr = null, semClique = false;
+const caixasDe = c => [...c.children].filter(x => x.dataset.ord), meio = x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; };
+function guardaOrdem(c) { const k = c.dataset.cel; gravaExe([{ doc: EX.doc(k), p: ['ord', k], v: caixasDe(c).map(x => x.dataset.ord) }]); }
+function pegaCaixa() { arr.on = true; arr.b.classList.add('arr'); try { arr.b.setPointerCapture(arr.id); } catch (e) {} }
+function soltaCaixa(vale) {
+  const a = arr; if (!a) return; clearTimeout(a.t); arr = null; if (!a.on) return;
+  a.b.classList.remove('arr'); semClique = true; setTimeout(() => { semClique = false; }, 60);
+  if (vale && caixasDe(a.c).map(x => x.dataset.ord).join() !== a.antes) guardaOrdem(a.c); else render();
+}
+app.addEventListener('pointerdown', ev => {
+  const b = ev.button ? null : ev.target.closest('.c.var .chip'); if (!b || arr) return; const c = b.parentElement;
+  arr = { b, c, id: ev.pointerId, x: ev.clientX, y: ev.clientY, on: false, antes: caixasDe(c).map(x => x.dataset.ord).join() };
+  if (ev.pointerType !== 'mouse') arr.t = setTimeout(() => { if (arr) pegaCaixa(); }, 350);
+});
+addEventListener('pointermove', ev => {
+  if (!arr || ev.pointerId !== arr.id) return; const dx = ev.clientX - arr.x, dy = ev.clientY - arr.y;
+  if (!arr.on) { if (ev.pointerType !== 'mouse') { if (Math.hypot(dx, dy) > 10) soltaCaixa(false); return; } if (Math.abs(dy) < 5) return; pegaCaixa(); }
+  const l = caixasDe(arr.c), i = l.indexOf(arr.b);
+  if (l[i-1] && ev.clientY < meio(l[i-1])) arr.c.insertBefore(arr.b, l[i-1]); else if (l[i+1] && ev.clientY > meio(l[i+1])) arr.c.insertBefore(l[i+1], arr.b);
+});
+addEventListener('pointerup', ev => { if (arr && ev.pointerId === arr.id) soltaCaixa(true); });
+addEventListener('pointercancel', ev => { if (arr && ev.pointerId === arr.id) soltaCaixa(false); });
+app.addEventListener('touchmove', ev => { if (arr && arr.on) ev.preventDefault(); }, { passive: false });
+app.addEventListener('contextmenu', ev => { if (arr && arr.on) ev.preventDefault(); });
+app.addEventListener('click', ev => { if (semClique) { semClique = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
 app.addEventListener('input', ev => { const s = ev.target.dataset.real; if (s) { ev.target.value = maskCur(ev.target.value); S.realDraft[s] = ev.target.value; } });
 app.addEventListener('change', ev => {
   const s = ev.target.dataset.real;
@@ -1001,13 +1134,22 @@ mr.addEventListener('click', ev => {
     return;
   }
   const f = M;
-  if (a === 'mode') f.mode = v;
+  if (a === 'cat') {
+    f.mode = v === 'trab' || v === 'acad' ? 'turno' : v;
+    if (f.mode === 'turno') { f.cat = v; f.value = null; if (v === 'acad' && !ehAcad(f)) { if (f.svc === 'hsi' && f.id) f.hsi = 'presc'; else f.svc = 'aula'; f.rep = false; } if (v === 'trab' && ehAcad(f)) { f.svc = f.svc === 'hsi' ? 'hsi' : 'rd'; f.hsi = 'trab'; } fixForm(f); }
+  }
+  else if (a === 'atv') { f.svc = HSI_AC.includes(v) ? 'hsi' : v; f.hsi = HSI_AC.includes(v) ? v : 'trab'; f.value = null; fixForm(f); }
+  else if (a === 'ex') { f.ex = v; if (f.id && !EX.EST[v] && f.dur === 'x' && !f.durx) f.dur = '45'; }
+  else if (a === 'wk') f.wk = v;
+  else if (a === 'dur') { f.dur = v; if (v === 'x') { renderModal(); const i = mr.querySelector('[data-in="durx"]'); if (i) i.focus(); return; } }
+  else if (a === 'canc') { if (f.series) f.perg = true; else { cancelaExe(false); return; } }
+  else if (a === 'canc1' || a === 'cancT') { cancelaExe(a === 'cancT'); return; }
+  else if (a === 'cancN') f.perg = false;
   else if (a === 'cal') f.showCal = !f.showCal;
   else if (a === 'cprev' || a === 'cnext') { const d = new Date(f.cy, f.cm + (a === 'cprev' ? -1 : 1), 1); f.cy = d.getFullYear(); f.cm = d.getMonth(); }
   else if (a === 'pick') { f.y = f.cy; f.m = f.cm; f.d = +t.dataset.d; f.showCal = false; }
   else if (a === 'per') { f.per = v; f.value = null; fixForm(f); }
-  else if (a === 'svc') { f.svc = v; f.value = null; fixForm(f); }
-  else if (a === 'hsi') f.hsi = v;
+  else if (a === 'svc') { f.svc = v; f.hsi = 'trab'; f.value = null; fixForm(f); }
   else if (a === 'kind') { f.kind = v; f.value = null; fixForm(f); }
   else if (a === 'place') { f.place = v; f.value = null; }
   else if (a === 'ev') f.ev = v;
@@ -1030,6 +1172,8 @@ mr.addEventListener('input', ev => {
   else if (k === 'repName') M.repName = ev.target.value;
   else if (k === 'aulaOther') M.aulaOther = ev.target.value;
   else if (k === 'topic') M.topic = ev.target.value;
+  else if (k === 'exn') M.exn = ev.target.value;
+  else if (k === 'durx') { ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 4); M.durx = ev.target.value; const sd = document.getElementById('sdur'); if (sd) sd.textContent = EX.durTxt(durDe(M)) || '—'; }
   else if (k === 'hours') { M.hours = ev.target.value; const sh = document.getElementById('shours'); if (sh) sh.textContent = fmtH(parse(M.hours) || 0); }
 });
 mr.addEventListener('change', ev => { if (!M) return; if (ev.target.dataset.in === 'rep') { M.rep = ev.target.checked; renderModal(); } if (ev.target.dataset.in === 'repeat') M.repeat = ev.target.checked; if (ev.target.dataset.in === 'cake') M.cake = ev.target.checked; });
@@ -1060,6 +1204,13 @@ function loginScreen(msg) {
     }
   };
 }
+/* treinos feitos no app Treino: só os do mês aberto, e nunca de meses que ainda não chegaram */
+let unTre = {};
+function querTreinos(y, m) {
+  const k = y + '-' + pad(m+1); if (!col || unTre[k] || k < '2026-12' || k > EX.hoje().slice(0,7)) return;
+  unTre[k] = col.doc('treino-' + k).onSnapshot(x => { const n = x.exists ? x.data() : null; if (JSON.stringify(n) === JSON.stringify(S.tre[k] || null)) return; S.tre[k] = n; render(); }, () => {});
+}
+let diaAberto = EX.hoje(); setInterval(() => { const h = EX.hoje(); if (h !== diaAberto) { diaAberto = h; if (col) render(); } }, 30000);   // virou o dia: o que não foi feito sai da Escala
 (() => {
   if (typeof firebase === 'undefined') { S.status = 'error'; render(); return; }
   firebase.initializeApp(FIREBASE_CONFIG);
@@ -1077,7 +1228,7 @@ function loginScreen(msg) {
     e.preventDefault(); leave(a.href);
   });
   window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
-  // Só os documentos deste app: os dos outros (como fotos e exames do Saúde) não são baixados nem guardados aqui.
+  // Só os documentos deste app (e os exercícios, em comum com o Saúde e o Treino): os dos outros (como fotos e exames do Saúde) não são baixados nem guardados aqui.
   const soDaqui = (c, de, ate, op, f, er) => {
     const id = firebase.firestore.FieldPath.documentId(); let a = null, b = null;
     const vai = () => { if (a && b) f({ docs: a.docs.concat(b.exists ? [b] : []), size: a.size + (b.exists ? 1 : 0), metadata: { fromCache: a.metadata.fromCache || b.metadata.fromCache } }); };
@@ -1086,13 +1237,15 @@ function loginScreen(msg) {
   };
   const mh = /^#(20\d\d)-(0[1-9]|1[0-2])$/.exec(location.hash);   // aberta pelo Saúde em um mês
   if (mh) { S.y = +mh[1]; S.m = mh[2] - 1; history.replaceState(null, '', location.pathname); }
-  let unsub = null;
+  let unsub = null, unExe = null;
   firebase.auth().onAuthStateChanged(u => {
-    if (unsub) { unsub(); unsub = null; }
+    if (unsub) { unsub(); unsub = null; } if (unExe) { unExe(); unExe = null; } Object.values(unTre).forEach(f => f()); unTre = {}; S.exe = {}; S.tre = {};
     if (!u) { col = null; loginScreen(); return; }
     S.status = 'loading'; render();
     const timer = setTimeout(() => { if (S.status === 'loading') setStatus('slow'); }, 10000);
     col = fdb.collection('users').doc(u.uid).collection('data');
+    const di = firebase.firestore.FieldPath.documentId();
+    unExe = col.where(di, '>=', 'saude-exe-').where(di, '<', 'saude-exe.').onSnapshot(q => { const o = {}; q.docs.forEach(x => { o[x.id] = x.data(); }); S.exe = o; render(); }, () => {});
     unsub = soDaqui(col, 'm-', 'm.', { includeMetadataChanges: true }, snap => {
       const months = {};
       snap.docs.forEach(doc => {
