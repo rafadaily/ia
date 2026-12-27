@@ -3,6 +3,10 @@
 Apps pessoais: escala de plantões (`index.html`), finanças (`financas.html`), treinos (`treino.html`) e saúde (`saude.html`).
 Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 
+## Símbolos
+- Escala e Finanças: pasta `icones/` (com os desenhos em SVG) · Treino e Saúde: pastas `treino/` e `saude/` · `dashboard/`: símbolo dos quatro quadrados, guardado para o futuro Dashboard.
+- Cada app tem a própria ficha de instalação: `manifest.json` (Escala), `financas.json`, `treino.json` e `saude.json`.
+
 ## Treino
 - `treino-dados.js`: exercícios, treinos e regras · `treino-app.js`: telas · `treino-sync.js`: conta, Firebase e calorias do Garmin.
 - Tudo é gravado primeiro no aparelho e segue ao Firebase quando há internet: `data/treino-AAAA-MM` (registros) e `data/treino-cfg` (cargas de referência, exercícios mantidos ou criados, último dia de cada treino).
