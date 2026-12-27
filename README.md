@@ -2,7 +2,7 @@
 
 Apps pessoais: agenda de plantões (`index.html`), finanças (`financas.html`), treinos (`treino.html`) e saúde (`saude.html`).
 
-A Agenda se chamava Escala até 27/12/2026. O nome antigo continua no que não aparece na tela: dados, códigos (`ENDERECO('escala')`, `por: 'escala'`), arquivos de ícone e o endereço `escala.`.
+A Agenda se chamava Escala até 27/12/2026. O nome antigo continua no que não aparece na tela: dados, códigos (`ENDERECO('escala')`, `por: 'escala'`), arquivos de ícone e o endereço antigo `escala.`.
 
 Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 
@@ -13,10 +13,11 @@ Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 
 ## Endereços
 - Original: `rafadaily.github.io/ia` (Agenda na raiz; `financas.html`, `saude.html` e `treino.html`). Continua funcionando.
-- Um por app, na Cloudflare: `escala.`, `financas.` e `saude.` + `dr-rafaeldourado.workers.dev`. O Safari guarda um só símbolo por endereço, então cada app precisa do seu.
-- `enderecos/worker.js` atende os três e busca os arquivos sempre no site publicado aqui: não é preciso publicar de novo na Cloudflare quando os apps mudam.
+- Um por app, em `rafa.log.br` (Registro.br, DNS na Cloudflare): `agenda.`, `financas.` e `saude.`. O Safari guarda um só símbolo por endereço, então cada app precisa do seu. `rafa.log.br` leva à Agenda até existir o Dashboard, e `treino.` leva ao Treino, no endereço original.
+- Os anteriores (`escala.`, `financas.` e `saude.` em `dr-rafaeldourado.workers.dev`) levam aos novos quando `MUDOU` for `true` em `enderecos/worker.js`.
+- `enderecos/worker.js` atende todos e busca os arquivos sempre no site publicado aqui: não é preciso publicar de novo na Cloudflare quando os apps mudam.
 - `enderecos.js`: links de um app para o outro. Usar `ENDERECO('escala')` etc., nunca o caminho direto.
-- Endereço novo precisa estar em Firebase › Authentication › Settings › Authorized domains e em `SITES`, no conector.
+- Endereço novo precisa estar em `SITES`, no conector, e em Firebase › Authentication › Settings › Authorized domains (`rafa.log.br` vale para todos os que terminam nele).
 
 ## Exercícios (Agenda, Saúde e Treino)
 - `exercicios.js`: regras em comum da Agenda e do Saúde. Ao mudar, subir o `?v=` em `index.html` e em `saude.html`.
