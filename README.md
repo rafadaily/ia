@@ -1,23 +1,29 @@
 # RAFA.IA · Agenda, Finanças, Treino e Saúde
 
-Apps pessoais: agenda de plantões (`index.html`), finanças (`financas.html`), treinos (`treino.html`) e saúde (`saude.html`).
+Página inicial (`inicio.html`, em `rafa.log.br`), com os quatro apps pessoais: agenda de plantões (`index.html`), finanças (`financas.html`), treinos (`treino.html`) e saúde (`saude.html`).
 
 A Agenda se chamava Escala até 27/12/2026. O nome antigo continua no que não aparece na tela: dados, códigos (`ENDERECO('escala')`, `por: 'escala'`), arquivos de ícone e o endereço antigo `escala.`.
 
 Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 
 ## Símbolos
-- Agenda e Finanças: pasta `icones/` (com os desenhos em SVG) · Treino e Saúde: pastas `treino/` e `saude/` · `dashboard/`: símbolo dos quatro quadrados, guardado para o futuro Dashboard.
+- Agenda e Finanças: pasta `icones/` (com os desenhos em SVG) · Treino e Saúde: pastas `treino/` e `saude/` · `dashboard/`: símbolo dos quatro quadrados, da página inicial.
 - `icon-*.png` e `apple-touch-icon.png` na raiz: endereço antigo, com o símbolo da Agenda, para quem ainda o tiver guardado.
-- Cada app tem a própria ficha de instalação: `manifest.json` (Agenda), `financas.json`, `treino.json` e `saude.json`.
+- Cada app tem a própria ficha de instalação: `manifest.json` (Agenda), `financas.json`, `treino.json` e `saude.json`; a da página inicial é `inicio.json`.
 
 ## Endereços
 - Original: `rafadaily.github.io/ia` (Agenda na raiz; `financas.html`, `saude.html` e `treino.html`). Continua funcionando.
-- Um por app, em `rafa.log.br` (Registro.br, DNS na Cloudflare): `agenda.`, `financas.` e `saude.`. O Safari guarda um só símbolo por endereço, então cada app precisa do seu. `rafa.log.br` leva à Agenda até existir o Dashboard, e `treino.` leva ao Treino, no endereço original.
+- Um por app, em `rafa.log.br` (Registro.br, DNS na Cloudflare): `agenda.`, `financas.`, `saude.` e `treino.`. O Safari guarda um só símbolo por endereço, então cada app precisa do seu. `rafa.log.br`, sem nada na frente, é a página inicial.
 - Os anteriores (`escala.`, `financas.` e `saude.` em `dr-rafaeldourado.workers.dev`) levam aos novos quando `MUDOU` for `true` em `enderecos/worker.js`.
 - `enderecos/worker.js` atende todos e busca os arquivos sempre no site publicado aqui: não é preciso publicar de novo na Cloudflare quando os apps mudam.
 - `enderecos.js`: links de um app para o outro. Usar `ENDERECO('escala')` etc., nunca o caminho direto.
 - Endereço novo precisa estar em `SITES`, no conector, e em Firebase › Authentication › Settings › Authorized domains (`rafa.log.br` vale para todos os que terminam nele).
+
+## Login único
+- Em `rafa.log.br` só a página inicial pede login. Cada endereço tem o próprio armazenamento, então os apps pedem a sessão a ela por uma página invisível, `sessao.html`, que só responde aos quatro (`entrada.js`).
+- App aberto sem conta: vai para a página inicial e volta depois do login. Sair em um app sai de todos.
+- App instalado na tela de início do iPhone, ou página inicial fora do ar: o app mostra o próprio login. Em `github.io` e `workers.dev`, tudo como antes.
+- Ao mudar `entrada.js`, subir o `?v=` nos quatro apps. App novo: incluir em `entrada.js`, `sessao.html`, `inicio.html` e `enderecos/worker.js`.
 
 ## Exercícios (Agenda, Saúde e Treino)
 - `exercicios.js`: regras em comum da Agenda e do Saúde. Ao mudar, subir o `?v=` em `index.html` e em `saude.html`.

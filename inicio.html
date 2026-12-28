@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="espera">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0E13">
+<meta name="apple-mobile-web-app-title" content="Rafael Alves">
+<link rel="manifest" href="inicio.json">
+<link rel="icon" type="image/png" sizes="192x192" href="dashboard/icon-192.png">
+<link rel="apple-touch-icon" href="dashboard/apple-touch-icon.png">
+<title>Rafael Alves</title>
+<style>
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(treino/inter-500.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(treino/inter-600.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:700;font-display:swap;src:url(treino/grotesk-700.woff2) format('woff2')}
+:root{color-scheme:dark;--ic:160px;--vao:60px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#0B0E13;color:#E8ECF2;font:500 18px/1.25 Inter,system-ui,sans-serif}
+main{display:none;min-height:100vh;min-height:100dvh;padding:max(32px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));flex-direction:column;align-items:center;justify-content:center}
+.casa #casa,.login #login,.espera #espera{display:flex}
+#casa{gap:72px}
+h1{margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:44px;line-height:1.05;letter-spacing:1px;white-space:nowrap}
+img{display:block}
+header{display:flex;align-items:center;gap:18px}
+header img{width:64px;height:64px;border-radius:15px}
+nav{display:grid;grid-template-columns:repeat(4,var(--ic));gap:40px var(--vao)}
+nav a{display:flex;flex-direction:column;align-items:center;gap:18px;color:#E8ECF2;text-decoration:none;border-radius:36px;touch-action:manipulation}
+nav img{width:var(--ic);height:var(--ic);border-radius:22.5%;box-shadow:0 0 0 1px #2C3445}
+nav a:active img{filter:brightness(1.18)}
+@media(hover:hover){nav a:hover{color:#8AB4FF}}
+:focus-visible{outline:2px solid #8AB4FF;outline-offset:6px}
+.card{width:100%;max-width:380px;background:#131821;border:1px solid #20263A;border-radius:18px;padding:28px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+.card h1{font-size:28px}
+.card img,#espera img{width:84px;height:84px;border-radius:20px}
+button{width:100%;height:48px;border-radius:12px;border:1px solid #E8ECF2;background:#E8ECF2;color:#0B0E13;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+#msg{color:#FF8F8F;font-size:13px}#msg:empty{display:none}
+@media(max-width:880px){
+  :root{--ic:min(132px,calc((100vw - 92px)/2));--vao:44px}
+  body{font-size:17px}
+  #casa{gap:60px}
+  h1{font-size:34px}header{gap:14px}header img{width:50px;height:50px;border-radius:12px}
+  nav{grid-template-columns:repeat(2,var(--ic))}nav a{gap:14px;border-radius:30px}
+}
+@media(max-height:560px) and (min-width:560px){   /* iPhone deitado: os quatro em uma linha */
+  :root{--ic:112px;--vao:36px}
+  #casa{gap:32px}nav{grid-template-columns:repeat(4,var(--ic))}nav a{gap:12px}
+}
+</style>
+</head>
+<body>
+<main id="espera"><img src="dashboard/icon-192.png" alt="Abrindo"></main>
+<main id="login"><div class="card"><img src="dashboard/icon-192.png" alt=""><h1>Rafael Alves</h1><button type="button" id="entrar">Entrar com Google</button><div id="msg" role="alert"></div></div></main>
+<main id="casa">
+<header><img src="dashboard/icon-192.png" alt=""><h1>Rafael Alves</h1></header>
+<nav aria-label="Aplicativos">
+<a data-app="agenda" href="./"><img src="icones/escala-512.png" alt="">Agenda</a>
+<a data-app="financas" href="financas.html"><img src="icones/financas-512.png" alt="">Finanças</a>
+<a data-app="saude" href="saude.html"><img src="saude/icon-512.png" alt="">Saúde</a>
+<a data-app="treino" href="treino.html"><img src="treino/icon-512.png" alt="">Treino</a>
+</nav>
+</main>
+<script>
+/* Rafael Alves · página inicial (rafa.log.br): o único login dos apps nesse domínio.
+   A sessão fica em localStorage 'sessao' para os apps, que a pedem por sessao.html (ver entrada.js). */
+const DOM = location.hostname === 'rafa.log.br', G = localStorage, le = k => G.getItem(k), mostra = q => { document.documentElement.className = q; };
+const links = [...document.querySelectorAll('[data-app]')]; if (DOM) links.forEach(a => { a.href = 'https://' + a.dataset.app + '.rafa.log.br/'; });
+const veio = links.find(a => DOM && a.dataset.app === new URLSearchParams(location.search).get('app'));   // aberto direto num app, sem login: volta para ele depois
+if (le('sessao') && !veio) mostra('casa');
+</script>
+<script src="treino/fb-app-10.14.1.js"></script>
+<script src="treino/fb-auth-10.14.1.js"></script>
+<script>
+(() => {
+  const msg = t => { document.getElementById('msg').textContent = t; };
+  if (typeof firebase === 'undefined' || !firebase.auth) { if (!le('sessao')) { mostra('login'); msg('Abra com internet para entrar.'); document.getElementById('entrar').onclick = () => location.reload(); } return; }
+  firebase.initializeApp({ apiKey: 'AIzaSyBHKimiW25czdXMVLgg4NErrLmvvOTl1XM', authDomain: 'rafadaily-ia.firebaseapp.com', projectId: 'rafadaily-ia', storageBucket: 'rafadaily-ia.firebasestorage.app', messagingSenderId: '410799341843', appId: '1:410799341843:web:0e61b2d206d67cfdfc5ae6' });
+  const auth = firebase.auth();
+  const saiuDepois = () => +le('saiu') > +le('entrou');               // saiu por um dos apps
+  auth.onIdTokenChanged(u => {
+    if (!u) { G.removeItem('sessao'); G.removeItem('entrou'); mostra('login'); return; }
+    if (!le('entrou')) G.setItem('entrou', Date.now()); else if (saiuDepois()) { auth.signOut(); return; }
+    G.setItem('sessao', JSON.stringify(u.toJSON())); msg('');
+    if (veio) location.replace(veio.href); else mostra('casa');
+  });
+  addEventListener('storage', e => { if (e.key === 'saiu' && auth.currentUser && saiuDepois()) auth.signOut(); });
+  addEventListener('pageshow', e => { if (e.persisted && (!auth.currentUser || saiuDepois())) location.reload(); });
+  document.getElementById('entrar').onclick = async () => {
+    msg(''); const p = new firebase.auth.GoogleAuthProvider();
+    try { await auth.signInWithPopup(p); }
+    catch (e) {
+      if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) { try { await auth.signInWithRedirect(p); return; } catch (e2) { e = e2; } }
+      if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') msg(e.code === 'auth/network-request-failed' ? 'Sem internet no momento. Tente de novo.' : 'Não foi possível entrar: ' + (e.message || e.code));
+    }
+  };
+})();
+</script>
+<script src="atualizacao.js"></script>
+</body>
+</html>

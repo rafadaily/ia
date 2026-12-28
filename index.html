@@ -182,6 +182,7 @@ th:first-child,td:first-child{text-align:left}
 <div id="mr"></div>
 <div id="ts" aria-live="polite"></div>
 <script src="enderecos.js?v=2"></script>
+<script src="entrada.js?v=1"></script>
 <script src="exercicios.js?v=3"></script>
 <script>
 {
@@ -1077,7 +1078,7 @@ app.addEventListener('click', ev => {
     else openForm({ d });
   }
   else if (a === 'export') exportBackup();
-  else if (a === 'logout') { if (confirmLogout()) firebase.auth().signOut().then(() => location.reload()); }
+  else if (a === 'logout') { if (confirmLogout()) ENTRADA.sair(() => firebase.auth().signOut().then(() => location.reload())); }
   else if (a === 'lf') { S.lf[t.dataset.k] = t.dataset.v; render(); }
   else if (a === 'hol') { const d = +t.dataset.d, inf = dayMarks(S.y,S.m)[d] || {}; if (inf.builtin) { M = { type:'hol', y:S.y, m:S.m, d, name:inf.builtin }; renderModal(); } }
 });
@@ -1247,7 +1248,7 @@ let diaAberto = EX.hoje(); setInterval(() => { const h = EX.hoje(); if (h !== di
   let unsub = null, unExe = null;
   firebase.auth().onAuthStateChanged(u => {
     if (unsub) { unsub(); unsub = null; } if (unExe) { unExe(); unExe = null; } Object.values(unTre).forEach(f => f()); unTre = {}; S.exe = {}; S.tre = {};
-    if (!u) { col = null; loginScreen(); return; }
+    if (!u) { col = null; ENTRADA.busca(() => loginScreen()); return; } ENTRADA.confere();
     S.status = 'loading'; render();
     const timer = setTimeout(() => { if (S.status === 'loading') setStatus('slow'); }, 10000);
     col = fdb.collection('users').doc(u.uid).collection('data');

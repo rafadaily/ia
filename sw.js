@@ -1,4 +1,4 @@
-// RAFA.IA (Agenda, Finanças, Treino e Saúde) — service worker: sempre busca a versão mais nova no servidor.
+// RAFA.IA (página inicial, Agenda, Finanças, Treino e Saúde) — service worker: sempre busca a versão mais nova no servidor.
 // Cada arquivo do próprio site é conferido com o servidor a cada acesso (cache 'no-cache':
 // se não mudou, o servidor responde "304" e nada é baixado de novo). A cópia guardada só é
 // usada quando não há internet.
@@ -6,7 +6,7 @@
 // e avisa a página para trocar pela versão nova quando ela chegar.
 const CACHE = 'rafa-ia-v2';
 const FIXOS = /\/(treino|saude)\/[^/]+$/;                          // fontes, ícones e bibliotecas: nomes com versão, não mudam
-const TREINO = /\/treino(\.html|\.json|-[a-z]+\.js)$/;
+const TREINO = /\/(treino(\.html|\.json|-[a-z]+\.js)|entrada\.js)$/, DO_TREINO = self.location.hostname.startsWith('treino.');   // em treino.rafa.log.br, ele é a própria raiz
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (FIXOS.test(url.pathname)) { e.respondWith(caches.match(req.url).then(r => r || daRede(req))); return; }
-  if (TREINO.test(url.pathname)) { e.respondWith(comPrazo(e, req)); return; }
+  if (TREINO.test(url.pathname) || (DO_TREINO && url.pathname === '/')) { e.respondWith(comPrazo(e, req)); return; }
   e.respondWith(daRede(req).catch(() => guardada(req)));
 });
 function daRede(req) {

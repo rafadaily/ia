@@ -92,7 +92,7 @@ window.Sync = (() => {
     const db = firebase.firestore(); try { db.settings({ ignoreUndefinedProperties: true, merge: true }); } catch (e) {}
     auth.onAuthStateChanged(u => {
       un.forEach(f => f()); un = []; col = null;
-      if (!u) { conta = false; render(); return; }
+      if (!u) { const tela = () => { conta = false; render(); }; if (L && emUso()) tela(); else ENTRADA.busca(tela); return; } ENTRADA.confere();   // no meio de um treino, não sai da tela
       conta = true; msgLogin = ''; if (!L || L.uid !== u.uid) { usar(u.uid); Loja.grava(); }
       render(); ouve(db, u.uid); calorias();
     });

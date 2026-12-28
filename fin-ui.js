@@ -443,7 +443,7 @@ const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; 
   let un = [];
   firebase.auth().onAuthStateChanged(u => {
     un.forEach(f => f()); un = [];
-    if (!u) { E = F = null; loginScreen(); return; }
+    if (!u) { E = F = null; ENTRADA.busca(() => loginScreen()); return; } ENTRADA.confere();
     S.status = 'loading'; render();
     setTimeout(() => { if (S.status === 'loading') { S.status = 'slow'; setStatus(); } }, 10000);
     const base = fdb.collection('users').doc(u.uid);

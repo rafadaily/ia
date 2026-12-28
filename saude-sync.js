@@ -114,14 +114,14 @@ window.Banco = (() => {
       if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') { msgLogin = e.code === 'auth/network-request-failed' ? 'Sem internet no momento. Tente de novo.' : 'Não foi possível entrar: ' + (e.message || e.code); render(); }
     }
   }
-  function sair() { if (auth) auth.signOut(); }
+  function sair() { if (auth) ENTRADA.sair(() => auth.signOut()); }
 
   setTimeout(() => {
     if (typeof firebase === 'undefined') { conta = false; msgLogin = 'Abra com internet para entrar.'; render(); return; }
     firebase.initializeApp(FIREBASE_CONFIG); auth = firebase.auth(); db = firebase.firestore(); try { db.settings({ ignoreUndefinedProperties: true, merge: true }); } catch (e) {}
     auth.onAuthStateChanged(u => {
       Object.values(un).forEach(f => f()); un = {}; col = null; Object.keys(D).forEach(k => delete D[k]); dl = null; toast = null; s.erro = ''; antigos = false; ultima = 0; trouxe = 0;
-      if (!u) { conta = false; render(); return; }
+      if (!u) { conta = null; render(); ENTRADA.busca(() => { conta = false; render(); }); return; } ENTRADA.confere();
       conta = true; msgLogin = ''; col = db.collection('users').doc(u.uid).collection('data'); render(); garmin();
     });
   }, 0);

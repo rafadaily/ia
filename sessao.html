@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Rafael Alves</title>
+</head>
+<body>
+<script>
+/* Página invisível, aberta pelos apps em rafa.log.br (entrada.js) para saber se há conta aberta na página inicial.
+   Só responde aos quatro endereços dos apps e só quando está em rafa.log.br. */
+addEventListener('message', e => {
+  if (location.origin !== 'https://rafa.log.br' || e.source !== parent || !/^https:\/\/(agenda|financas|saude|treino)\.rafa\.log\.br$/.test(e.origin)) return;
+  const o = e.data && e.data.rafa; if (o !== 'quem' && o !== 'sair') return;
+  if (o === 'sair') { localStorage.setItem('saiu', Date.now()); localStorage.removeItem('sessao'); }
+  let u = null; try { u = JSON.parse(localStorage.getItem('sessao')); } catch (x) {}
+  parent.postMessage({ rafa: 'sessao', u, saiu: +localStorage.getItem('saiu') || 0 }, e.origin);
+});
+</script>
+</body>
+</html>
