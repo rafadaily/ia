@@ -183,6 +183,7 @@ th:first-child,td:first-child{text-align:left}
 <div id="ts" aria-live="polite"></div>
 <script src="enderecos.js?v=2"></script>
 <script src="entrada.js?v=1"></script>
+<script src="banco.js?v=1"></script>
 <script src="exercicios.js?v=3"></script>
 <script>
 {
@@ -307,11 +308,11 @@ function builtinHolidays(y, m) {
 /* ---------- estado ---------- */
 const now = new Date();
 const S = { y: now.getFullYear(), m: now.getMonth(), view: innerWidth < 700 ? 'lista' : 'mes',
-  months: {}, settings: { values: Object.assign({}, DEFAULT_VALUES), hidden: [], recurring: DEFAULT_RECURRING.slice() }, status: 'loading', realDraft: {}, lf: { svc:'all' }, mostra: { trab:true, acad:true, exe:true },
+  months: {}, settings: { values: Object.assign({}, DEFAULT_VALUES), hidden: [], recurring: DEFAULT_RECURRING.slice() }, status: 'loading', pronto: false, realDraft: {}, lf: { svc:'all' }, mostra: { trab:true, acad:true, exe:true },
   exe: {}, tre: {} };      // exercícios planejados (saude-exe-AAAA-MM) e feitos no app Treino (AAAA-MM)
 let M = null;            // modal
 let col = null, downloads = null;
-const pending = new Map(); let flushing = false; let needRender = false;
+const pending = new Map(), indo = new Map(); let needRender = false;   // alterações por confirmar; as já entregues ao Firestore
 
 function normMonth(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
@@ -356,23 +357,22 @@ function normSettings(raw) {
 
 /* ---------- persistência ---------- */
 function queue(id, data) { if (id !== 'settings') S.months[id] = data; pending.set(id, data); setStatus('saving'); flush(); }
-async function flush() {
-  if (flushing) return; if (!col) { setStatus('local'); return; }
-  flushing = true;
-  while (pending.size) {
-    const [id, data] = pending.entries().next().value;
-    try { await col.doc(id).set(data); }
-    catch (e) {
-      if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 800 + Math.random()*800)); try { await col.doc(id).set(data); } catch (e2) { setStatus('error'); } }
-      else setStatus('error');
-    }
-    if (pending.get(id) === data) pending.delete(id);
-  }
-  flushing = false;
-  if (S.status === 'saving') setStatus('ok');
+/* cada alteração é entregue ao Firestore na hora, sem esperar a anterior: ele guarda no aparelho e envia em ordem, mesmo com a rede lenta */
+function flush() {
+  if (!col) { setStatus('local'); return; }
+  const c = col;
+  pending.forEach((data, id) => {
+    if (indo.get(id) === data) return; indo.set(id, data);
+    const fim = erro => {
+      if (c !== col) return;                                           // o banco foi reaberto: liga() envia de novo
+      if (indo.get(id) === data) indo.delete(id); if (pending.get(id) === data) pending.delete(id);
+      if (erro) setStatus('error'); else if (!pending.size && S.status === 'saving') setStatus('ok');
+    };
+    c.doc(id).set(data).then(() => fim(false), () => fim(true));
+  });
 }
-function mutate(y, m, fn) { const k = mkey(y,m); const mo = getMo(y,m); fn(mo); S.months[k] = mo; queue(k, mo); render(); }
-function saveSettings() { pending.set('settings', S.settings); setStatus('saving'); flush(); }
+function mutate(y, m, fn) { if (!S.pronto) return; const k = mkey(y,m); const mo = getMo(y,m); fn(mo); S.months[k] = mo; queue(k, mo); render(); }
+function saveSettings() { if (!S.pronto) return; pending.set('settings', S.settings); setStatus('saving'); flush(); }
 function setStatus(s) { S.status = s; const el = document.getElementById('st'); if (el) { const [t,c] = statusText(); el.textContent = t; el.className = 'status ' + c; } }
 function statusText() {
   return ({ loading:['',''], slow:['Conexão lenta — tentando…','warn'], ok:['',''], saving:['',''],
@@ -458,16 +458,17 @@ function dayTagOld(inf) {
 /* ---------- render principal ---------- */
 function render() {
   const ae = document.activeElement;
-  if ((ae && ae.closest && ae.closest('#app') && ae.tagName === 'INPUT') || (arr && arr.on)) { needRender = true; return; }
+  if ((ae && ae.closest && ae.closest('#app') && ae.tagName === 'INPUT') || (arr && arr.on) || apertado) { needRender = true; return; }
   querTreinos(S.y, S.m);
   needRender = false;
   const app = document.getElementById('app');
   const st = stats(S.y, S.m);
   let body = '';
-  if (S.view === 'ano') body = yearView();
+  if (!S.pronto) body = '<div class="empty">' + (S.status === 'error' ? 'Não foi possível abrir a agenda.<br><br><button class="btn" data-act="recarrega">Tentar de novo</button>' : 'Carregando sua agenda…') + '</div>';
+  else if (S.view === 'ano') body = yearView();
   else body = kpis(st) + '<div class="row">' + (S.view === 'mes' ? calendar() : listView()) + side(st) + '</div>' + finance(st);
   app.innerHTML = '<div class="wrap">' + header() + body + '</div>';
-  if (S.view === 'ano') drawYear();
+  if (S.pronto && S.view === 'ano') drawYear();
   fitTags();
 }
 /* encolhe a fonte do nome no topo do dia até caber inteiro numa linha */
@@ -1059,6 +1060,8 @@ app.addEventListener('click', ev => {
   if (S.info && !(t && t.dataset.act === 'info') && !ev.target.closest('.pop')) { S.info = false; if (!t) { render(); return; } }
   if (!t) return;
   const a = t.dataset.act;
+  if (a === 'recarrega') { location.reload(); return; }
+  if (!S.pronto && !['prev', 'next', 'today', 'view', 'logout'].includes(a)) return;
   if (a === 'info') { S.info = !S.info; render(); return; }
   if (a === 'prev' || a === 'next') { const s = a === 'prev' ? -1 : 1; if (S.view === 'ano') S.y += s; else { const d = new Date(S.y, S.m + s, 1); S.y = d.getFullYear(); S.m = d.getMonth(); } S.realDraft = {}; render(); }
   else if (a === 'today') { S.y = now.getFullYear(); S.m = now.getMonth(); S.realDraft = {}; render(); }
@@ -1114,11 +1117,23 @@ app.addEventListener('contextmenu', ev => { if (arr && arr.on) ev.preventDefault
 app.addEventListener('click', ev => { if (semClique) { semClique = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
 app.addEventListener('input', ev => { const s = ev.target.dataset.real; if (s) { ev.target.value = maskCur(ev.target.value); S.realDraft[s] = ev.target.value; } });
 app.addEventListener('change', ev => {
-  const s = ev.target.dataset.real;
-  if (s) { const v = parse(ev.target.value); delete S.realDraft[s]; mutate(S.y, S.m, mo => { mo.real[s] = v; }); }
   if (ev.target.dataset.imp && ev.target.files && ev.target.files[0]) { importBackup(ev.target.files[0]); ev.target.value = ''; }
 });
-app.addEventListener('focusout', () => setTimeout(() => { if (needRender) render(); }, 0));
+/* Líquido recebido: guardado ao sair do campo (toque fora, Tab, Enter ou ida a outro app). Não depende do evento 'change', que o
+   Safari não dispara quando o próprio app formata o que é digitado. */
+function guardaReal(s) {
+  if (S.realDraft[s] === undefined || !S.pronto) return;
+  const v = parse(S.realDraft[s]), k = mkey(S.y, S.m), mo = getMo(S.y, S.m); delete S.realDraft[s]; needRender = true;
+  if (mo.real[s] !== v) { mo.real[s] = v; queue(k, mo); }
+}
+app.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset.real) ev.target.blur(); });
+app.addEventListener('focusout', ev => { if (ev.target.dataset.real) guardaReal(ev.target.dataset.real); setTimeout(() => { if (needRender) render(); }, 0); });
+addEventListener('pagehide', () => Object.keys(S.realDraft).forEach(guardaReal), true);
+/* botão apertado: a tela só é refeita depois do clique, senão o botão some antes de o clique valer */
+let apertado = 0;
+const solto = () => { clearTimeout(apertado); apertado = 0; setTimeout(() => { if (needRender) render(); }, 60); };
+addEventListener('pointerdown', ev => { if (ev.button) return; clearTimeout(apertado); apertado = setTimeout(solto, 3000); }, true);
+['pointerup', 'pointercancel', 'contextmenu'].forEach(t => addEventListener(t, solto, true));
 mr.addEventListener('click', ev => {
   if (ev.target.dataset && ev.target.dataset.m === 'ovl') { M = null; renderModal(); return; }
   const t = ev.target.closest('[data-m]'); if (!t || !M) return;
@@ -1222,20 +1237,7 @@ let diaAberto = EX.hoje(); setInterval(() => { const h = EX.hoje(); if (h !== di
 (() => {
   if (typeof firebase === 'undefined') { S.status = 'error'; render(); return; }
   firebase.initializeApp(FIREBASE_CONFIG);
-  const fdb = firebase.firestore();
-  try { fdb.settings({ ignoreUndefinedProperties: true }); } catch (e) {}
-  try { fdb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
-
-  // Troca entre Agenda e Finanças: libera o banco local antes de sair (no iPhone, a página anterior
-  // podia continuar presa ao banco e a nova abria em branco) e recarrega se o navegador voltar de cache.
-  const leave = href => { Promise.race([fdb.terminate().catch(() => {}), new Promise(r => setTimeout(r, 800))]).then(() => location.assign(href)); };
-  document.addEventListener('click', e => {
-    const a = e.target.closest && e.target.closest('a[href]');
-    if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-    if (a.origin !== location.origin || a.pathname === location.pathname) return;
-    e.preventDefault(); leave(a.href);
-  });
-  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  let fdb = BANCO.abre(); BANCO.falta = () => pending.size;
   // Só os documentos deste app (e os exercícios, em comum com o Saúde e o Treino): os dos outros (como fotos e exames do Saúde) não são baixados nem guardados aqui.
   const soDaqui = (c, de, ate, op, f, er) => {
     const id = firebase.firestore.FieldPath.documentId(); let a = null, b = null;
@@ -1245,26 +1247,31 @@ let diaAberto = EX.hoje(); setInterval(() => { const h = EX.hoje(); if (h !== di
   };
   const mh = /^#(20\d\d)-(0[1-9]|1[0-2])$/.exec(location.hash);   // aberta pelo Saúde em um mês
   if (mh) { S.y = +mh[1]; S.m = mh[2] - 1; history.replaceState(null, '', location.pathname); }
-  let unsub = null, unExe = null;
-  firebase.auth().onAuthStateChanged(u => {
-    if (unsub) { unsub(); unsub = null; } if (unExe) { unExe(); unExe = null; } Object.values(unTre).forEach(f => f()); unTre = {}; S.exe = {}; S.tre = {};
-    if (!u) { col = null; ENTRADA.busca(() => loginScreen()); return; } ENTRADA.confere();
-    S.status = 'loading'; render();
-    const timer = setTimeout(() => { if (S.status === 'loading') setStatus('slow'); }, 10000);
-    col = fdb.collection('users').doc(u.uid).collection('data');
+  let unsub = null, unExe = null, vigia = null, timer = null;
+  const desliga = () => { clearTimeout(vigia); if (unsub) { unsub(); unsub = null; } if (unExe) { unExe(); unExe = null; } Object.values(unTre).forEach(f => f()); unTre = {}; };
+  function liga(u) {
+    indo.clear(); col = fdb.collection('users').doc(u.uid).collection('data');
     const di = firebase.firestore.FieldPath.documentId();
     unExe = col.where(di, '>=', 'saude-exe-').where(di, '<', 'saude-exe.').onSnapshot(q => { const o = {}; q.docs.forEach(x => { o[x.id] = x.data(); }); S.exe = o; render(); }, () => {});
     unsub = soDaqui(col, 'm-', 'm.', { includeMetadataChanges: true }, snap => {
+      if (!S.pronto && snap.metadata.fromCache && !snap.size) return;   // cópia local vazia não quer dizer agenda vazia: espera o servidor
       const months = {};
       snap.docs.forEach(doc => {
         if (doc.id === 'settings') { if (!pending.has('settings')) S.settings = normSettings(doc.data()); }
         else if (/^m-\d{4}-\d{2}$/.test(doc.id)) months[doc.id] = doc.data();
       });
       pending.forEach((v, k) => { if (k !== 'settings') months[k] = v; });
-      S.months = months;
-      if (!snap.metadata.fromCache || snap.size) { clearTimeout(timer); if (S.status === 'loading' || S.status === 'slow') S.status = 'ok'; }
+      S.months = months; S.pronto = true; clearTimeout(vigia); clearTimeout(timer);
+      if (S.status === 'loading' || S.status === 'slow') S.status = 'ok';
       render(); flush();
     }, err => { clearTimeout(timer); S.status = 'error'; render(); });
+  }
+  firebase.auth().onAuthStateChanged(u => {
+    desliga(); clearTimeout(timer); S.exe = {}; S.tre = {}; S.pronto = false;
+    if (!u) { col = null; ENTRADA.busca(() => loginScreen()); return; } ENTRADA.confere();
+    S.status = 'loading'; liga(u); render();
+    timer = setTimeout(() => { if (S.status === 'loading') setStatus('slow'); }, 12000);
+    vigia = setTimeout(() => { if (S.pronto) return; desliga(); fdb = BANCO.abre(true); liga(u); }, 5000);   // a cópia local não respondeu: abre direto do servidor
   });
 })();
 }

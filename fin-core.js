@@ -56,7 +56,7 @@ const LIMITE = 18000;
 
 /* ---------- estado ---------- */
 const now = new Date();
-const S = { y: now.getFullYear(), m: now.getMonth(), tab: (location.hash || '').slice(1) || 'geral', status: 'loading', ver: 0 };
+const S = { y: now.getFullYear(), m: now.getMonth(), tab: (location.hash || '').slice(1) || 'geral', status: 'loading', pronto: false, ver: 0 };
 const D = { esc: {}, escSet: {}, cfg: {}, pat: {}, tx: {}, escOk: false, finOk: false };
 const U = {};   // estados de tela (alternâncias, janelas)
 
@@ -189,27 +189,27 @@ function yearAvg(y, upto) {
 
 /* ---------- Firestore ---------- */
 let fdb = null, E = null, F = null, FP = '';
-const pending = new Map(); let flushing = false;
+const pending = new Map(), indo = new Map();   // alterações por confirmar; as já entregues ao Firestore
 function save(id, data) {
+  if (!S.pronto) return;                                              // nada é gravado antes de os dados chegarem
   if (id === 'cfg') { D.cfg = data; FinRules.load(data.seed, data.nomes); } else if (id === 'pat') D.pat = data; else D.tx[id] = data;
   S.ver++; pending.set(id, data); flush(); render();
 }
-/* grava cada documento pendente; um que falhe não trava os outros */
-async function flush() {
-  if (flushing || !F) return; flushing = true;
-  const failed = new Map();
+/* cada alteração é entregue ao Firestore na hora, sem esperar a anterior: ele guarda no aparelho e envia em ordem, mesmo com a rede lenta.
+   Uma que falhe não trava as outras e é tentada de novo a cada 30 s. */
+function flush() {
+  if (!F) return; const f = F;
   for (const [id, data] of [...pending.entries()]) {
-    try { await F.doc(FP + id).set(data); if (pending.get(id) === data) pending.delete(id); }
-    catch (e) {
-      if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 1200)); try { await F.doc(FP + id).set(data); if (pending.get(id) === data) pending.delete(id); continue; } catch (e2) { e = e2; } }
-      failed.set(id, e); console.error('Falha ao salvar ' + id, e);
-    }
+    if (indo.get(id) === data) continue; indo.set(id, data);
+    f.doc(FP + id).set(data).then(() => {
+      if (f !== F) return; if (indo.get(id) === data) indo.delete(id); if (pending.get(id) === data) pending.delete(id);
+      if (!pending.size) { S.err = null; if (S.status === 'error') S.status = 'ok'; } setStatus();
+    }, e => {
+      if (f !== F) return; if (indo.get(id) === data) indo.delete(id); console.error('Falha ao salvar ' + id, e); S.err = e; S.status = 'error'; setStatus();
+      if (!S.retry) S.retry = setTimeout(() => { S.retry = null; flush(); }, 30000);
+    });
   }
-  S.status = failed.size ? 'error' : 'ok';
-  S.err = failed.size ? [...failed.values()][0] : null;
-  flushing = false; setStatus();
-  if (!failed.size && pending.size) { setTimeout(flush, 0); return; }   // o que chegou durante a gravação
-  if (failed.size && !S.retry) { S.retry = setTimeout(() => { S.retry = null; flush(); }, 30000); }
+  setStatus();
 }
 function setCfg(fn) { const c = JSON.parse(JSON.stringify(D.cfg || {})); fn(c); save('cfg', c); }
 function setStatus() {

@@ -25,6 +25,13 @@ Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 - App instalado na tela de início do iPhone, ou página inicial fora do ar: o app mostra o próprio login. Em `github.io` e `workers.dev`, tudo como antes.
 - Ao mudar `entrada.js`, subir o `?v=` nos quatro apps. App novo: incluir em `entrada.js`, `sessao.html`, `inicio.html` e `enderecos/worker.js`.
 
+## Dados na tela e gravação (Agenda e Finanças)
+- `banco.js` abre e fecha o Firestore dos dois. A cópia local precisa ser solta antes de sair da página, inclusive para outro endereço: no Safari, a página anterior a mantinha presa e o app reabria sem dados. Se ela não responder em 5 s, o app abre direto do servidor.
+- Nada é mostrado nem gravado antes de os dados chegarem (`S.pronto`): gravar com a tela vazia sobrescreveria o mês inteiro. Cópia local vazia não conta como resposta.
+- Cada alteração é entregue ao Firestore na hora (`flush`), sem esperar a anterior.
+- Campo que o app formata enquanto se digita (ex.: Líquido recebido) não pode depender do evento `change`: o Safari não o dispara. Guardar ao sair do campo (`focusout`).
+- Ao mudar `banco.js`, subir o `?v=` em `index.html` e em `financas.html`.
+
 ## Exercícios (Agenda, Saúde e Treino)
 - `exercicios.js`: regras em comum da Agenda e do Saúde. Ao mudar, subir o `?v=` em `index.html` e em `saude.html`.
 - Planejados em `data/saude-exe-AAAA-MM` (`it`: exercícios, `ord`: ordem das caixas de cada período na Agenda; depois de `|`, fim do turno). Os feitos vêm dos registros do Treino (`data/treino-AAAA-MM`) e são ligados aos planejados na hora de mostrar.

@@ -415,24 +415,11 @@ function pickStartMonth() {
   for (let k = 0; k >= -6; k--) { const [y, m] = ymAdd(now.getFullYear(), now.getMonth(), k), x = month(y, m); if (x.ativa !== null && x.desp !== null) { S.y = y; S.m = m; return; } }
 }
 let rTimer = null;
-const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; if (D.escOk && D.finOk) { pickStartMonth(); S.status = S.status === 'loading' || S.status === 'slow' ? 'ok' : S.status; } render(); }, 30); };
+const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; if (D.escOk && D.finOk) { if (!S.pronto) { S.pronto = true; loadCdi(); } pickStartMonth(); S.status = S.status === 'loading' || S.status === 'slow' ? 'ok' : S.status; } render(); }, 30); };
 (() => {
   if (typeof firebase === 'undefined') { $('app').innerHTML = '<div class="wrap"><div class="card">Não foi possível carregar o Firebase. Verifique a conexão.</div></div>'; return; }
   firebase.initializeApp(FIREBASE_CONFIG);
-  fdb = firebase.firestore();
-  try { fdb.settings({ ignoreUndefinedProperties: true }); } catch (e) {}
-  try { fdb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
-
-  // Troca entre Agenda e Finanças: libera o banco local antes de sair (no iPhone, a página anterior
-  // podia continuar presa ao banco e a nova abria em branco) e recarrega se o navegador voltar de cache.
-  const leave = href => { Promise.race([fdb.terminate().catch(() => {}), new Promise(r => setTimeout(r, 800))]).then(() => location.assign(href)); };
-  document.addEventListener('click', e => {
-    const a = e.target.closest && e.target.closest('a[href]');
-    if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-    if (a.origin !== location.origin || a.pathname === location.pathname) return;
-    e.preventDefault(); leave(a.href);
-  });
-  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  fdb = BANCO.abre(); BANCO.falta = () => pending.size;
   // Só os documentos deste app: os dos outros (como fotos e exames do Saúde) não são baixados nem guardados aqui.
   const soDaqui = (c, de, ate, op, f, er) => {
     const id = firebase.firestore.FieldPath.documentId(); let a = null, b = null;
@@ -440,17 +427,16 @@ const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; 
     const u1 = c.where(id, '>=', de).where(id, '<', ate).onSnapshot(op, s => { a = s; vai(); }, er), u2 = c.doc('settings').onSnapshot(op, s => { b = s; vai(); }, er);
     return () => { u1(); u2(); };
   };
-  let un = [];
-  firebase.auth().onAuthStateChanged(u => {
-    un.forEach(f => f()); un = [];
-    if (!u) { E = F = null; ENTRADA.busca(() => loginScreen()); return; } ENTRADA.confere();
-    S.status = 'loading'; render();
-    setTimeout(() => { if (S.status === 'loading') { S.status = 'slow'; setStatus(); } }, 10000);
+  let un = [], vigia = null;
+  const desliga = () => { clearTimeout(vigia); un.forEach(f => f()); un = []; };
+  function liga(u) {
+    indo.clear();
     const base = fdb.collection('users').doc(u.uid);
     E = base.collection('data');
     let lastE = null;
-    const useFallback = () => { F = { doc: id => E.doc('fin-' + id) }; FP = ''; if (lastE) lastE.docs.forEach(doc => { if (doc.id.startsWith('fin-')) ingest(doc.id.slice(4), doc.data()); }); D.finOk = true; flush(); soon(); };
-    un.push(soDaqui(E, 'fin-', 'm.', {}, snap => {
+    const useFallback = () => { indo.clear(); F = { doc: id => E.doc('fin-' + id) }; FP = ''; if (lastE) lastE.docs.forEach(doc => { if (doc.id.startsWith('fin-')) ingest(doc.id.slice(4), doc.data()); }); D.finOk = true; flush(); soon(); };
+    un.push(soDaqui(E, 'fin-', 'm.', { includeMetadataChanges: true }, snap => {
+      if (!D.escOk && snap.metadata.fromCache && !snap.size) return;   // cópia local vazia não quer dizer que não há dados: espera o servidor
       lastE = snap;
       snap.docs.forEach(doc => {
         const id = doc.id;
@@ -462,12 +448,20 @@ const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; 
     }, () => { S.status = 'error'; render(); }));
     const fc = base.collection('fin');
     F = { real: true, doc: id => fc.doc(id) }; FP = '';
-    un.push(fc.onSnapshot(snap => {
+    un.push(fc.onSnapshot({ includeMetadataChanges: true }, snap => {
+      if (D.finOk ? !snap.docChanges().length : snap.metadata.fromCache && !snap.size) return;
       snap.docs.forEach(doc => ingest(doc.id, doc.data()));
-      D.finOk = true; soon(); flush(); loadCdi();
+      D.finOk = true; soon(); flush();
     }, err => {
-      if (err && err.code === 'permission-denied') { useFallback(); loadCdi(); }   // regras do Firestore só liberam a coleção da Agenda
+      if (err && err.code === 'permission-denied') useFallback();   // regras do Firestore só liberam a coleção da Agenda
       else { S.status = 'error'; render(); }
     }));
+  }
+  firebase.auth().onAuthStateChanged(u => {
+    desliga(); D.escOk = D.finOk = S.pronto = false;
+    if (!u) { E = F = null; ENTRADA.busca(() => loginScreen()); return; } ENTRADA.confere();
+    S.status = 'loading'; liga(u); render();
+    setTimeout(() => { if (S.status === 'loading') { S.status = 'slow'; setStatus(); } }, 12000);
+    vigia = setTimeout(() => { if (S.pronto) return; desliga(); D.escOk = D.finOk = false; fdb = BANCO.abre(true); liga(u); }, 5000);   // a cópia local não respondeu: abre direto do servidor
   });
 })();
