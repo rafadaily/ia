@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   /* categorias próprias do app, com o bloco de todas as suas subcategorias (a janela "Classificar subcategorias" pode mudar) */
-  const CATBL = { 'Compras pessoais': 'S' };
+  const CATBL = { 'Compras pessoais': 'S', 'Profissional': 'E' };
   const EMPTY = () => ({ people: {}, exact: {}, rx: [], conv: null, redemix: null, self: null, groups: {}, display: [], own: [], extra: [] });
   let RS = EMPTY();
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -70,7 +70,8 @@
     const C = {};
     const add = (c, s) => { (C[c] = C[c] || new Set()).add(s); };
     RS.rx.forEach(r => add(r[0], r[1])); Object.values(RS.exact).forEach(r => add(r[0], r[1])); RS.extra.forEach(r => add(r[0], r[1]));
-    [['Outros', 'Saques em dinheiro'], ['Outros', 'Tarifas bancárias'], ['Outros', 'Pagamentos a pessoas'], ['Outros', 'IOF e ajustes'], ['Outros', 'A identificar'], ['Compras pessoais', 'Compras pessoais']].forEach(r => add(r[0], r[1]));
+    [['Outros', 'Saques em dinheiro'], ['Outros', 'Tarifas bancárias'], ['Outros', 'Pagamentos a pessoas'], ['Outros', 'IOF e ajustes'], ['Outros', 'A identificar'], ['Compras pessoais', 'Compras pessoais'],
+      ['Profissional', 'Conselho de classe (CRM)'], ['Profissional', 'Empresa (PJ)'], ['Profissional', 'Outros (profissional)']].forEach(r => add(r[0], r[1]));
     return Object.keys(C).sort((a, b) => a.localeCompare(b, 'pt')).map(c => [c, [...C[c]].sort((a, b) => a.localeCompare(b, 'pt'))]);
   }
   root.FinRules = { load, classify, display, base, reExact, merchant, catList, CATBL, get GROUPS() { return RS.groups; }, get CATLIST() { return catList(); }, get loaded() { return RS.rx.length > 0; } };

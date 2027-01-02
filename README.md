@@ -39,7 +39,7 @@ Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 - Mês fechado (`mesFechado`): pagaram todos os serviços com horas no mês, exceto o Santa Izabel. 2024 e 2025: sempre fechados. De janeiro a outubro/2026 vale também a regra antiga, de 3 ou mais serviços pagos.
 - Extrato do BB em PDF: modelo do site (C/D) e do app (+/−), com os mesmos textos do OFX. Confere saldo anterior + lançamentos = saldo final e avisa se não bater. Importar o mesmo mês em outro formato substitui, sem duplicar, e mantém as classificações.
 - Gastos anuais (`fin-anual.js`): contam em 12 partes, a partir do mês da compra; anuidade de conselho, IPVA e licenciamento, de janeiro a dezembro do ano; parcelas são somadas. Regra por estabelecimento em `cfg.anual` (valor mínimo; `false` = no mês da compra), que vale para o histórico e as renovações. Na primeira abertura, `anInicio` marca as cobranças certas; as outras viram sugestão no quadro. Nenhum nome pessoal fica no código.
-- Categoria com bloco próprio: `CATBL`, em `fin-rules.js` (Compras pessoais = Supérfluos).
+- Categoria com bloco próprio: `CATBL`, em `fin-rules.js` (Compras pessoais = Supérfluos; Profissional = Essenciais, exceto subcategoria classificada à parte). Mudança única na conta: `ajustaConta`.
 
 ## Exercícios (Agenda, Saúde e Treino)
 - `exercicios.js`: regras em comum da Agenda e do Saúde. Ao mudar, subir o `?v=` em `index.html` e em `saude.html`.

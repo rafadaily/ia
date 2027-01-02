@@ -42,7 +42,7 @@ const anLab = q => ymLab(Math.floor(q / 12), q % 12);
 
 /* procura cobranças anuais ainda sem regra. certa: entra sozinha na primeira abertura; as demais aparecem como sugestão */
 function anProcura() {
-  const R = cfg().anual || {}, G = {}, dia = d => Date.parse(d + 'T12:00:00Z') / 864e5, out = [];
+  const R = cfg().anual || {}, G = {}, dia = d => Date.parse(d + 'T12:00:00Z') / 864e5, hoje = now.getTime() / 864e5, out = [];
   Object.values(D.tx).forEach(doc => (doc.items || []).forEach(t => {
     const c = classif(t); if (!c || valTx(t) <= 0) return;
     const r = anRef(t, c); if (R[r.k] !== undefined) return;
@@ -57,7 +57,9 @@ function anProcura() {
       const out2 = L.filter(y => y !== x), perto = out2.some(y => y.a >= x.a * .5 && Math.abs(y.q - x.q) < 300); if (perto) return false;
       const men = out2.filter(y => y.a < x.a * .5).map(y => y.a).sort((p, q) => p - q), med = men.length ? men[men.length >> 1] : 0;
       if (med && x.a < med * 8) return false;                                     // valor solto de um serviço avulso
-      x.certa = dig || out2.some(y => { const g = Math.abs(y.q - x.q); return g >= 330 && g <= 430 && y.a / x.a > .65 && y.a / x.a < 1.5; });
+      const rep = out2.some(y => { const g = Math.abs(y.q - x.q); return g >= 330 && g <= 430 && y.a / x.a > .65 && y.a / x.a < 1.5; });
+      if (!rep && !(dig && med) && hoje - x.q < 45) return false;                   // primeira cobrança recente: pode ser mensal
+      x.certa = dig || rep;
       return true;
     });
     if (!ok.length) return;

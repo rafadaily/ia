@@ -91,6 +91,15 @@ function tierOf(id, y, m, val) {
 }
 const txColor = t => t === null ? 'color:var(--ink)' : 'color:' + TX[t];
 
+/* mudança pedida uma vez só: grava na conta, depois de o servidor responder, e não se repete (cfg.feitos). Dali em diante vale o que for
+   escolhido na janela "Classificar subcategorias" */
+async function ajustaConta() {
+  if (!S.pronto || !D.srv || !F || !Object.keys(D.tx).length || (cfg().feitos || {}).prof) return;
+  const novo = { groups: Object.assign({}, cfg().groups, { 'Conselho de classe (CRM)': 'E', 'Empresa (PJ)': 'E', 'Outros (profissional)': 'E' }), feitos: Object.assign({}, cfg().feitos, { prof: true }) };
+  const f = F; D.cfg = Object.assign({}, cfg(), novo); S.ver++; render();
+  try { await f.doc(FP + 'cfg').update(novo); } catch (e) { /* tenta de novo na próxima abertura */ }
+}
+
 /* ---------- Agenda: renda ativa e horas ---------- */
 function escMonth(y, m) {
   const mo = D.esc['m-' + ymk(y, m)] || {};

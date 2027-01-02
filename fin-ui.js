@@ -432,8 +432,9 @@ function pickStartMonth() {
   if (location.hash.length > 1 && /m=/.test(location.search)) return;
   for (let k = 0; k >= -6; k--) { const [y, m] = ymAdd(now.getFullYear(), now.getMonth(), k), x = month(y, m); if (x.ativa !== null && x.desp !== null) { S.y = y; S.m = m; return; } }
 }
+const primeira = () => { anInicio(); ajustaConta(); };
 let rTimer = null;
-const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; if (D.escOk && D.finOk) { if (!S.pronto) { S.pronto = true; loadCdi(); anInicio(); } pickStartMonth(); S.status = S.status === 'loading' || S.status === 'slow' ? 'ok' : S.status; } render(); }, 30); };
+const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; if (D.escOk && D.finOk) { if (!S.pronto) { S.pronto = true; loadCdi(); primeira(); } pickStartMonth(); S.status = S.status === 'loading' || S.status === 'slow' ? 'ok' : S.status; } render(); }, 30); };
 (() => {
   if (typeof firebase === 'undefined') { $('app').innerHTML = '<div class="wrap"><div class="card">Não foi possível carregar o Firebase. Verifique a conexão.</div></div>'; return; }
   firebase.initializeApp(FIREBASE_CONFIG);
@@ -462,13 +463,13 @@ const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; 
         else if (/^m-\d{4}-\d{2}$/.test(id)) D.esc[id] = doc.data();
         else if (id.startsWith('fin-') && F && !F.real) ingest(id.slice(4), doc.data());
       });
-      if (!snap.metadata.fromCache && F && !F.real && !D.srv) { D.srv = true; setTimeout(anInicio, 0); }
+      if (!snap.metadata.fromCache && F && !F.real && !D.srv) { D.srv = true; setTimeout(primeira, 0); }
       D.escOk = true; soon();
     }, () => { S.status = 'error'; render(); }));
     const fc = base.collection('fin');
     F = { real: true, doc: id => fc.doc(id) }; FP = '';
     un.push(fc.onSnapshot({ includeMetadataChanges: true }, snap => {
-      if (!snap.metadata.fromCache && !D.srv) { D.srv = true; if (D.finOk) setTimeout(anInicio, 0); }
+      if (!snap.metadata.fromCache && !D.srv) { D.srv = true; if (D.finOk) setTimeout(primeira, 0); }
       if (D.finOk ? !snap.docChanges().length : snap.metadata.fromCache && !snap.size) return;
       snap.docs.forEach(doc => ingest(doc.id, doc.data()));
       D.finOk = true; soon(); flush();
