@@ -104,8 +104,9 @@ function escMonth(y, m) {
   return { renda: any ? renda : null, by, hrs, hWork };
 }
 /* mês fechado: pagaram todos os serviços com horas no mês, exceto o Santa Izabel, que paga depois e não segura o fechamento.
-   Até outubro/2026 valia também a regra antiga (3 ou mais serviços pagos). */
+   2024 e 2025: sempre fechados, a pedido. De janeiro a outubro/2026 vale também a regra antiga (3 ou mais serviços pagos). */
 function mesFechado(y, m) {
+  if (y === 2024 || y === 2025) return true;
   const e = escMonth(y, m), pagos = PAID.filter(s => e.by[s] > 0), trab = PAID.filter(s => e.hrs[s] > 0);
   return pagos.length > 0 && trab.length > 0 && trab.every(s => s === 'hsi' || e.by[s] > 0) || (ymk(y, m) < '2026-11' && pagos.length >= 3);
 }
