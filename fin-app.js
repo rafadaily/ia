@@ -26,9 +26,6 @@ function valOf(id, x) {
   }
   return null;
 }
-/* asterisco: CDI ainda provisório (o mês não fechou no Banco Central); não vale para a meta */
-const PROV = 'CDI provisório: o valor do mês ainda não fechou no Banco Central';
-const cdiTx = x => Math.round(x.pctCdi) + '% do CDI' + (x.cdiProv ? '<span title="' + PROV + '">*</span>' : '');
 const fmtG = (id, n) => id === 'cdi' ? Math.round(n) + '%' : id === 'hora' ? 'R$ ' + Math.round(n).toLocaleString('pt-BR') : kmil(n);
 function rng(id, a, b) {
   if (id === 'cdi') return Math.round(a) + ' – ' + Math.round(b) + '%';
@@ -171,7 +168,7 @@ const passMax = { ver: -1, v: 1 };
 function tabRenda() {
   const x = month(S.y, S.m), A = yearAvg(S.y), tR = tierOf('renda', S.y, S.m, x.ativa), tH = tierOf('hora', S.y, S.m, x.hora);
   const p = x.p, cdi = x.cdiLiq;
-  const pasSub = x.passiva !== null ? (p.pct !== null ? pc(p.pct, 2) + ' no mês' : '') + (x.pctCdi !== null ? ' · ' + cdiTx(x) : '') : 'sem extrato do mês';
+  const pasSub = x.passiva !== null ? (p.pct !== null ? pc(p.pct, 2) + ' no mês' : '') + (x.pctCdi !== null ? ' · ' + Math.round(x.pctCdi) + '% do CDI' : '') : 'sem extrato do mês';
   let h = toolRow(faixasBtn('hora')) + '<section class="k4 num" aria-label="Indicadores de renda">' +
     kpi('Renda total', x.total !== null ? brl0(x.total) : '—', 'ativa + passiva') +
     kpi('Renda ativa', x.ativa !== null ? brl0(x.ativa) : '—', x.ativa !== null ? varTxt(x.ativa, A.ativa, S.y) : 'aguardando a ' + escLink, txColor(tR)) +
@@ -190,8 +187,8 @@ function tabRenda() {
   const acc = p ? p.acc.filter(a => a.rend !== null) : [];
   h += '<section class="card" style="flex:1 1 340px"><h2 class="h2">Renda passiva</h2>' +
     '<div class="row num"><b style="font-family:var(--dis);font-size:26px;color:' + PASS_C + '">' + (x.passiva !== null ? brl0(x.passiva) : '—') + '</b><span style="color:var(--soft);white-space:nowrap">' + (p && p.pct !== null ? pc(p.pct, 2) + ' a.m.' : '') + '</span></div>' +
-    '<div style="display:flex;flex-direction:column;gap:6px" class="num"><div class="row"><span style="color:var(--soft)">Sua carteira</span><b>' + (p && p.pct !== null ? pc(p.pct, 2) : '—') + '</b></div><div class="row"><span style="color:var(--soft)">CDI líquido de IR' + (x.cdiProv ? ' · provisório*' : ' no mês') + '</span><span>' + (cdi !== null ? pc(cdi, 2) : '—') + '</span></div>' +
-    '<div class="row" style="border-top:1px solid #20263A;padding-top:8px"><span style="color:var(--soft)">Rendimento relativo</span><b>' + (x.pctCdi !== null ? cdiTx(x) : '—') + '</b></div></div>' +
+    '<div style="display:flex;flex-direction:column;gap:6px" class="num"><div class="row"><span style="color:var(--soft)">Sua carteira</span><b>' + (p && p.pct !== null ? pc(p.pct, 2) : '—') + '</b></div><div class="row"><span style="color:var(--soft)">CDI líquido de IR no mês</span><span>' + (cdi !== null ? pc(cdi, 2) : '—') + '</span></div>' +
+    '<div class="row" style="border-top:1px solid #20263A;padding-top:8px"><span style="color:var(--soft)">Rendimento relativo</span><b>' + (x.pctCdi !== null ? Math.round(x.pctCdi) + '% do CDI' : '—') + '</b></div></div>' +
     (acc.length ? '<table class="num"><thead><tr><th style="width:46%">Aplicação</th><th>Rendeu</th><th>% a.m.</th></tr></thead><tbody>' + acc.map(a => '<tr><td class="ell">' + esc(a.nm) + '</td><td>' + brl0(a.rend) + '</td><td>' + (a.pct !== null ? pc(a.pct, 2) : '—') + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">Importe o extrato da conta Nubank do mês para ver os rendimentos.</div>') +
     '<span class="l">rendimento líquido de IR, como no extrato</span></section></div>';
   /* evolução por fonte */
@@ -328,7 +325,7 @@ function tabBalanco() {
     kpi('Renda ativa', x.ativa !== null ? brl0(x.ativa) : '—', 'plantões, turnos e laudos', txColor(tR)) +
     kpi('Gastos', x.desp !== null ? brl0(x.desp) : '—', 'cartão + contas correntes', txColor(tD)) +
     kpi('Balanço', bal !== null ? signed(bal) : '—', bal !== null && x.ativa ? pc(bal / x.ativa * 100) + ' da renda ativa' : 'renda ativa − gastos', txColor(tB)) +
-    kpi('Renda passiva', x.passiva !== null ? '+' + brl0(x.passiva) : '—', x.passiva !== null ? (p.pct !== null ? pc(p.pct, 2) + ' no mês' : '') + (x.pctCdi !== null ? ' · ' + cdiTx(x) : '') : 'sem extrato do mês', 'color:' + PASS_C) +
+    kpi('Renda passiva', x.passiva !== null ? '+' + brl0(x.passiva) : '—', x.passiva !== null ? (p.pct !== null ? pc(p.pct, 2) + ' no mês' : '') + (x.pctCdi !== null ? ' · ' + Math.round(x.pctCdi) + '% do CDI' : '') : 'sem extrato do mês', 'color:' + PASS_C) +
     kpi('Valor poupado', bal !== null ? brl0(x.poup) : '—', 'balanço + renda passiva', bal !== null ? poupColor(x.poup) : '') + '</section>';
   /* da renda ao valor poupado */
   let wf = '<div class="empty">Sem renda e despesas completas neste mês.</div>';
@@ -367,7 +364,7 @@ function tabBalanco() {
     pat = '<div class="bar" style="height:14px;gap:2px;background:transparent">' + p.acc.map(a => '<i style="width:' + (a.fim / p.total * 100).toFixed(2) + '%;background:' + a.c + ';border-radius:4px"></i>').join('') + '</div>' +
       '<div style="overflow-x:auto"><table class="num" style="min-width:700px"><thead><tr><th style="width:26%">Conta ou investimento</th><th style="text-align:left">Tipo</th><th>Saldo</th><th>%</th><th>Rendeu</th><th>% no mês</th><th>Liquidez</th></tr></thead><tbody>' +
       p.acc.map(a => '<tr><td class="ell">' + dot(a.c, 'margin-right:8px') + esc(a.nm) + '</td><td style="text-align:left;color:var(--soft)" class="ell">' + esc(a.tipo) + '</td><td' + (a.asOf !== ymk(S.y, S.m) || a.est ? ' title="' + (a.est ? 'estimado pelas aplicações e resgates do extrato do BB' : 'último saldo informado: ' + ymLab(+a.asOf.slice(0, 4), +a.asOf.slice(5) - 1)) + '"' : '') + '>' + brl0(a.fim) + (a.asOf !== ymk(S.y, S.m) || a.est ? '<span style="color:var(--mut)">*</span>' : '') + '</td><td>' + pc(a.fim / p.total * 100) + '</td><td style="' + (a.rend === null ? 'color:var(--mut)' : '') + '">' + (a.rend !== null ? brl0(a.rend) : '—') + '</td><td style="' + (a.pct === null ? 'color:var(--mut)' : rc(a)) + '">' + (a.pct !== null ? pc(a.pct, 2) : '—') + '</td><td style="color:var(--soft)">' + esc(a.liq) + '</td></tr>').join('') + '</tbody></table></div>' +
-      '<div class="legend num"><span style="color:var(--mut)">CDI líquido de IR (15%) no mês: ' + (cdi !== null ? pc(cdi, 2) + (x.cdiProv ? ' (provisório)' : '') : '—') + '</span><span>' + dot('#4ADE80') + 'acima do CDI</span><span>' + dot('#FACC15') + '0,8 a 1× o CDI</span><span>' + dot('#F87171') + 'abaixo de 0,8× o CDI</span>' + (p.acc.some(a => a.asOf !== ymk(S.y, S.m) || a.est) ? '<span style="color:var(--mut)">* último saldo conhecido ou estimado</span>' : '') + '</div>' +
+      '<div class="legend num"><span style="color:var(--mut)">CDI líquido de IR (15%) no mês: ' + (cdi !== null ? pc(cdi, 2) : '—') + '</span><span>' + dot('#4ADE80') + 'acima do CDI</span><span>' + dot('#FACC15') + '0,8 a 1× o CDI</span><span>' + dot('#F87171') + 'abaixo de 0,8× o CDI</span>' + (p.acc.some(a => a.asOf !== ymk(S.y, S.m) || a.est) ? '<span style="color:var(--mut)">* último saldo conhecido ou estimado</span>' : '') + '</div>' +
       (mv.length ? '<div style="display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.5px;color:var(--soft)" class="num"><span>Últimos movimentos:</span>' + mv.map(v => '<span>' + v.d.slice(8) + '/' + v.d.slice(5, 7) + ' ' + (v.v >= 0 ? 'aporte' : 'resgate') + ' ' + esc(v.nm) + ' <b style="color:' + (v.v >= 0 ? '#A8F0C8' : '#FF8A80') + '">' + signed(v.v) + '</b></span>').join('') + '</div>' : '');
   }
   h += '<div class="flex"><div style="flex:1 1 460px;display:flex;flex-direction:column;gap:20px"><section class="card"><h2 class="h2">Da renda ao valor poupado</h2>' + wf + '</section>' + cmp + '</div>' +
@@ -513,20 +510,20 @@ function tabMetas() {
     const cells = MS.map((l, m) => {
       const z = month(S.y, m), v = id === 'delivery' ? (z.desp === null ? null : z.d.sub[DELIV] || 0) : valOf(id, z);
       if (v === null || v === undefined) return '<div class="c" title="' + l + ': sem dados" style="background:#1A2030"></div>';
-      const prov = id === 'cdi' && z.cdiProv, t = prov ? null : id === 'delivery' ? subTier(v, (cfg().submetas || {})[DELIV]) : tierOf(id, S.y, m, v), txt = id === 'cdi' ? Math.round(v) + '%' + (prov ? '*' : '') : id === 'hora' ? String(Math.round(v)) : kf(v), full = id === 'cdi' ? Math.round(v) + '% do CDI' : id === 'hora' ? 'R$ ' + Math.round(v) + '/h' : brl0(v);
-      if (!prov) n++; if (t === 0) ok++;
-      return '<button class="c" data-act="goto" data-v="' + GOTO[id] + '|' + m + '" title="' + l + ': ' + full + (prov ? ' · provisório' : t !== null ? ' · ' + PN[t] : ' · sem meta') + ' · abrir ' + l + '" style="border:0;padding:0;min-width:0;font:inherit;cursor:pointer;' + (t === null ? 'background:#242B38;color:var(--soft)' : TPILL[t]) + '">' + txt + '</button>';
+      const t = id === 'delivery' ? subTier(v, (cfg().submetas || {})[DELIV]) : tierOf(id, S.y, m, v), txt = id === 'cdi' ? Math.round(v) + '%' : id === 'hora' ? String(Math.round(v)) : kf(v), full = id === 'cdi' ? Math.round(v) + '% do CDI' : id === 'hora' ? 'R$ ' + Math.round(v) + '/h' : brl0(v);
+      n++; if (t === 0) ok++;
+      return '<button class="c" data-act="goto" data-v="' + GOTO[id] + '|' + m + '" title="' + l + ': ' + full + (t !== null ? ' · ' + PN[t] : ' · sem meta') + ' · abrir ' + l + '" style="border:0;padding:0;min-width:0;font:inherit;cursor:pointer;' + (t === null ? 'background:#242B38;color:var(--soft)' : TPILL[t]) + '">' + txt + '</button>';
     }).join('');
     return '<div class="hm"><span style="font-size:13px;color:var(--soft)" class="ell">' + nm + '</span>' + cells + '<span style="font-size:13px;text-align:right;white-space:nowrap">' + (n ? ok + ' de ' + n : '—') + '</span></div>';
   }).join('');
-  const th = tierOf('hora', S.y, S.m, x.hora), tc = x.cdiProv ? 'prov' : tierOf('cdi', S.y, S.m, x.pctCdi), GC = goalOf('cdi', S.y, S.m);
-  const small = (title, t, big, sub) => '<section style="flex:1;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:4px;' + (t === null || t === undefined || t === 'prov' ? 'background:var(--s2);border:1px solid #20263A' : TCARD[t]) + '"><div class="row"><span style="font-size:13px">' + title + '</span>' + (t === 'prov' ? '<span class="pill" style="background:#242B38;color:#B4BCCB" title="' + PROV + '">CDI provisório</span>' : t === undefined ? '<span class="pill" style="background:#242B38;color:#B4BCCB">Sem dados</span>' : pill(t)) + '</div><div style="font-family:var(--dis);font-size:32px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + big + '</div><span style="font-size:12px;opacity:.85">' + sub + '</span></section>';
+  const th = tierOf('hora', S.y, S.m, x.hora), tc = tierOf('cdi', S.y, S.m, x.pctCdi), GC = goalOf('cdi', S.y, S.m);
+  const small = (title, t, big, sub) => '<section style="flex:1;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:4px;' + (t === null || t === undefined ? 'background:var(--s2);border:1px solid #20263A' : TCARD[t]) + '"><div class="row"><span style="font-size:13px">' + title + '</span>' + (t === undefined ? '<span class="pill" style="background:#242B38;color:#B4BCCB">Sem dados</span>' : pill(t)) + '</div><div style="font-family:var(--dis);font-size:32px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + big + '</div><span style="font-size:12px;opacity:.85">' + sub + '</span></section>';
   h += '<div class="flex"><section class="card" style="flex:999 1 700px"><div class="row"><h2 class="h2">Histórico das metas · ' + S.y + '</h2><span style="color:var(--mut);font-size:12px">toque num mês para abrir a aba correspondente</span></div><div style="overflow-x:auto"><div style="display:flex;flex-direction:column;gap:6px;min-width:820px" class="num">' +
     '<div class="hm"><span></span>' + MS.map(l => '<span style="font-size:11px;color:var(--mut);text-align:center">' + l + '</span>').join('') + '<span style="font-size:11px;color:var(--mut);text-align:right">cumpridas</span></div>' + hist + '</div></div>' +
     leg([['Cumprida', TB[0]], ['Parcial', TB[1]], ['Não cumprida', TB[2]], '<span>' + dot(TB[3], 'outline:1px solid #FFC9C9') + 'Alerta</span>', '<span style="color:var(--mut)">valores em R$ mil, exceto remuneração/hora (R$) e rentabilidade (% do CDI)</span>']) + '</section>' +
     '<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:14px" class="num">' +
     small('Remuneração/hora', x.hora !== null ? th : undefined, x.hora !== null ? brl0(x.hora) : '—', x.ativa !== null ? brl0(x.ativa) + ' em ' + Math.round(x.e.hWork) + ' h (' + escLink + ')' : 'aguardando a ' + escLink) +
-    small('Rentabilidade', x.pctCdi !== null ? tc : undefined, x.pctCdi !== null ? cdiTx(x) : '—', GC ? 'meta ≥ ' + GC.v[0] + '% do CDI' : 'sem meta') + '</div></div>';
+    small('Rentabilidade', x.pctCdi !== null ? tc : undefined, x.pctCdi !== null ? Math.round(x.pctCdi) + '% do CDI' : '—', x.pctCdi === null && x.p && x.p.pct !== null ? 'aguardando o CDI do mês' : GC ? 'meta ≥ ' + GC.v[0] + '% do CDI' : 'sem meta') + '</div></div>';
   /* alvos de patrimônio */
   const p = patMonth(S.y, S.m), tot = p ? p.total : 0;
   const aporte = aporteMedio();
