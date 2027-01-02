@@ -315,7 +315,7 @@ function tabDespesas() {
             (so ? '<div style="margin:6px 0 8px 24px;background:#0E121A;border:1px solid #20263A;border-radius:12px;padding:4px 12px">' + d.items.filter(t => t.sub === s).sort((a, b) => a.d < b.d ? -1 : 1).map(t => '<button data-act="tx" data-v="' + esc(t.id) + '" title="Reclassificar" style="display:grid;grid-template-columns:54px minmax(0,1fr) 110px 90px;gap:10px;align-items:center;padding:7px 0;border:0;border-bottom:1px solid #1A2030;background:transparent;color:var(--ink);font-size:12.5px;width:100%;text-align:left"><span style="color:var(--mut)">' + t.d.slice(8) + '/' + t.d.slice(5, 7) + '</span><span class="ell">' + (t.an ? '<span class="an" title="gasto anual, dividido em 12 meses">' + t.an + '</span>' : '') + esc(t.nm) + (t.parc ? ' <span style="color:var(--mut)">' + t.parc + '</span>' : '') + '</span><span class="ell" style="color:var(--mut)">' + SRC[t.src][0] + '</span><span style="text-align:right">' + brl(t.a) + '</span></button>').join('') + '</div>' : '') + '</div>';
         }).join('') : '') + '</div>';
     }).join('') + '</div></section>';
-  h += '<div class="flex" style="align-items:flex-start"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:20px">' + parcCard + anCard(S.y, S.m) + catCard + '</div>' + blkCard + '</div>';
+  h += '<div class="flex" style="align-items:flex-start"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:20px">' + catCard + anCard(S.y, S.m) + parcCard + '</div>' + blkCard + '</div>';
   return h;
 }
 

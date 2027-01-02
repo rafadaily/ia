@@ -91,12 +91,15 @@ function tierOf(id, y, m, val) {
 }
 const txColor = t => t === null ? 'color:var(--ink)' : 'color:' + TX[t];
 
-/* mudança pedida uma vez só: grava na conta, depois de o servidor responder, e não se repete (cfg.feitos). Dali em diante vale o que for
-   escolhido na janela "Classificar subcategorias" */
+/* mudanças pedidas uma vez só: gravadas na conta, depois de o servidor responder, e não se repetem (cfg.feitos). Dali em diante vale o que
+   for escolhido nas telas. Estabelecimento: pelo código do nome, porque nomes pessoais não ficam neste arquivo público */
 async function ajustaConta() {
-  if (!S.pronto || !D.srv || !F || !Object.keys(D.tx).length || (cfg().feitos || {}).prof) return;
-  const novo = { groups: Object.assign({}, cfg().groups, { 'Conselho de classe (CRM)': 'E', 'Empresa (PJ)': 'E', 'Outros (profissional)': 'E' }), feitos: Object.assign({}, cfg().feitos, { prof: true }) };
-  const f = F; D.cfg = Object.assign({}, cfg(), novo); S.ver++; render();
+  if (!S.pronto || !D.srv || !F || !Object.keys(D.tx).length || !cfg().anual) return;
+  const fe = Object.assign({}, cfg().feitos), novo = {};
+  if (!fe.prof) { fe.prof = true; novo.groups = Object.assign({}, cfg().groups, { 'Conselho de classe (CRM)': 'E', 'Empresa (PJ)': 'E', 'Outros (profissional)': 'E' }); }
+  if (!fe.anual1) { const x = anPeloCodigo('bjcmr7taczl1'); if (x) { fe.anual1 = true; novo.anual = Object.assign({}, cfg().anual, { [x.k]: x.min }); } }
+  if (!Object.keys(novo).length) return;
+  novo.feitos = fe; const f = F; D.cfg = Object.assign({}, cfg(), novo); S.ver++; render();
   try { await f.doc(FP + 'cfg').update(novo); } catch (e) { /* tenta de novo na próxima abertura */ }
 }
 

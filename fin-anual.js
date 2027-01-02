@@ -82,6 +82,13 @@ async function anInicio() {
   try { await f.doc(FP + 'cfg').update({ anual }); } catch (e) { /* tenta de novo na próxima abertura */ }
 }
 
+/* regra de um estabelecimento a partir do código do nome (FinImport.hash), com a maior cobrança dele */
+function anPeloCodigo(h) {
+  let x = null;
+  Object.values(D.tx).forEach(doc => (doc.items || []).forEach(t => { const c = classif(t), a = valTx(t); if (!c || a <= 0) return; const r = anRef(t, c); if (FinImport.hash(r.k) === h && (!x || a > x.a)) x = { k: r.k, a, min: anMin(r, a) }; }));
+  return x;
+}
+
 /* ---------- telas ---------- */
 /* quadro da aba Despesas: o que está sendo dividido no mês escolhido */
 function anCard(y, m) {
