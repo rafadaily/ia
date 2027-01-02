@@ -152,9 +152,11 @@ function despMonth(y, m) {
 }
 
 /* ---------- patrimônio e renda passiva ----------
-   pat.m[AAAA-MM] = { nu:{ini,fim,rend}, bb:{fim}, rf:{fim}, man:{nome:{fim,ini,rend,tipo,liq}} }
+   pat.m[AAAA-MM] = { nu:{ini,fim,rend}, bb:{fim}, rf:{fim}, man:{nome:{fim,ap,ini,rend,tipo,liq}} }
    pat.mv[id] = { d, a:'nu'|'rf'|nome, v (+ aporte, − resgate), nm }
-   Saldo de cada conta: o último informado até o mês (asOf). Rendimento: só do próprio mês. */
+   Saldo de cada conta: o último informado até o mês (asOf). Rendimento: só do próprio mês.
+   Conta BB = saldo da conta + Rende Fácil (rf), que é a aplicação automática da própria conta.
+   Investimento (man): informa-se o saldo (fim) e a entrada ou saída do mês (ap); o rendimento sai da conta em recalcInv. */
 const PATM = () => (D.pat && D.pat.m) || {};
 const PATMV = () => (D.pat && D.pat.mv) || {};
 function lastUpTo(k, f) { const ks = Object.keys(PATM()).filter(x => x <= k && f(PATM()[x])).sort(); return ks.length ? ks[ks.length - 1] : null; }
@@ -164,27 +166,44 @@ function rfBal(k) {
   Object.values(PATMV()).forEach(x => { if (x.a === 'rf' && x.d <= end && (!j || x.d > j + '-31')) { v += x.v; any = true; } });
   return any && v > 0.5 ? { fim: v, asOf: j || k, est: !j || Object.values(PATMV()).some(x => x.a === 'rf' && x.d > j + '-31' && x.d <= end) } : null;
 }
+/* rendimento dos investimentos = saldo − saldo do mês anterior − entradas + saídas. Fica gravado (ini, rend) para o conector ler pronto.
+   Sem entrada ou saída informada, queda de saldo ou alta acima de 3% no mês não é rendimento: fica em branco, com aviso (fa), até ser informada. */
+const INV_MAX = 0.03;
+function recalcInv(pat) {
+  const P = pat.m || {}, ks = Object.keys(P).sort(), mvs = Object.values(pat.mv || {});
+  ks.forEach(k => Object.entries(P[k].man || {}).forEach(([n, a]) => {
+    const [y, m] = k.split('-').map(Number), pk = ymk(...ymAdd(y, m - 1, -1)), ant = P[pk] && P[pk].man && P[pk].man[n], primeiro = !ks.some(x => x < k && P[x].man && P[x].man[n]);
+    const l = mvs.filter(x => x.a === n && x.d.slice(0, 7) === k), ap = isFinite(a.ap) ? a.ap : l.length ? l.reduce((s, x) => s + x.v, 0) : null;
+    const ini = ant && isFinite(ant.fim) ? ant.fim : primeiro && ap !== null ? 0 : null;
+    ['ini', 'rend', 'fa', 'mov'].forEach(c => { delete a[c]; });
+    if (ini === null) return;
+    const r = Math.round((a.fim - ini - (ap || 0)) * 100) / 100;
+    if (ap === null && (r < 0 || r > ini * INV_MAX)) { a.fa = 1; return; }
+    a.ini = ini; a.rend = r; if (ap) a.mov = 1;
+  }));
+  return pat;
+}
 function patMonth(y, m) {
   const k = ymk(y, m), P = PATM(), acc = [];
   const jn = lastUpTo(k, p => p.nu && isFinite(p.nu.fim));
   if (jn) { const p = P[jn].nu; acc.push({ id: 'nu', nm: 'Conta Nubank', tipo: 'Conta · CDI', liq: 'diária', fim: p.fim, ini: jn === k ? p.ini : null, rend: jn === k && isFinite(p.rend) ? p.rend : null, asOf: jn, c: '#7C3AED' }); }
   const rf = rfBal(k);
-  if (rf) acc.push({ id: 'rf', nm: 'BB Rende Fácil', tipo: 'Caixinha', liq: 'diária', fim: rf.fim, ini: null, rend: null, asOf: rf.asOf, est: rf.est, c: '#F9DE92' });
-  const jb = lastUpTo(k, p => p.bb && isFinite(p.bb.fim));
-  if (jb && P[jb].bb.fim > 0.5) acc.push({ id: 'bb', nm: 'Conta BB', tipo: 'Conta corrente', liq: 'imediata', fim: P[jb].bb.fim, ini: null, rend: null, asOf: jb, c: '#F5C542' });
+  const jb = lastUpTo(k, p => p.bb && isFinite(p.bb.fim)), cc = jb && P[jb].bb.fim > 0.5 ? P[jb].bb.fim : 0;
+  if (rf || cc) acc.push({ id: 'bb', nm: 'Conta BB', tipo: 'Conta corrente', liq: rf ? 'diária' : 'imediata', fim: cc + (rf ? rf.fim : 0), ini: null, rend: null, asOf: [rf && rf.asOf, cc && jb].filter(Boolean).sort()[0], est: !!(rf && rf.est), c: '#F5C542' });
   const names = new Set(); Object.keys(P).forEach(x => { if (x <= k) Object.keys(P[x].man || {}).forEach(n => names.add(n)); });
   [...names].sort().forEach((n, i) => {
     const j = lastUpTo(k, p => p.man && p.man[n] && isFinite(p.man[n].fim)); if (!j) return;
     const a = P[j].man[n]; if (!(a.fim > 0)) return;
-    acc.push({ id: 'man:' + n, nm: n, tipo: a.tipo || 'Investimento', liq: a.liq || '—', fim: a.fim, ini: j === k && isFinite(a.ini) ? a.ini : null, rend: j === k && isFinite(a.rend) ? a.rend : null, asOf: j, c: ['#A78BFA', '#DDD6FE', '#8B5CF6', '#6D28D9'][i % 4] });
+    acc.push({ id: 'man:' + n, nm: n, tipo: a.tipo || 'Investimento', liq: a.liq || '—', fim: a.fim, ini: j === k && isFinite(a.ini) ? a.ini : null, rend: j === k && isFinite(a.rend) ? a.rend : null, mov: j === k && !!a.mov, fa: j === k && !!a.fa, asOf: j, c: ['#A78BFA', '#DDD6FE', '#8B5CF6', '#6D28D9'][i % 4] });
   });
   if (!acc.length) return null;
-  acc.forEach(x => { x.pct = x.rend !== null && x.ini > 0 ? x.rend / x.ini * 100 : null; });
+  /* % no mês: em branco quando houve entrada ou saída no investimento, porque sem a data ela não sairia exata; em reais, tudo conta */
+  acc.forEach(x => { x.pct = x.rend !== null && x.ini > 0 && !x.mov ? x.rend / x.ini * 100 : null; });
   const total = acc.reduce((a, x) => a + x.fim, 0);
   const wr = acc.filter(x => x.rend !== null);
   const rend = wr.length ? wr.reduce((a, x) => a + x.rend, 0) : null;
-  const base = wr.reduce((a, x) => a + (x.ini > 0 ? x.ini : 0), 0);
-  return { acc, total, rend, pct: rend !== null && base > 0 ? rend / base * 100 : null, exact: jn === k, asOf: acc.map(x => x.asOf).sort()[0] };
+  const wp = acc.filter(x => x.pct !== null), base = wp.reduce((a, x) => a + x.ini, 0);
+  return { acc, total, rend, pct: base > 0 ? wp.reduce((a, x) => a + x.rend, 0) / base * 100 : null, exact: jn === k, asOf: acc.map(x => x.asOf).sort()[0] };
 }
 const IR_CDI = 0.15;   // CDI comparado já líquido de IR (alíquota de 15%, aplicações com mais de 2 anos)
 /* O Banco Central publica o mês em andamento com o valor acumulado até o dia. O CDI de um mês só é usado depois de fechado,

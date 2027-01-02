@@ -96,6 +96,8 @@ td:first-child{text-align:left}
 @media (prefers-reduced-motion:reduce){.estouro{animation:none}}
 .gbar{height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
 .gbar i{display:block;height:100%}
+.sld{display:grid;grid-template-columns:minmax(0,1fr) 150px 130px;gap:6px 10px;align-items:center}
+@media(max-width:560px){.sld{grid-template-columns:1fr 1fr}.sld>:first-child{grid-column:1/-1}}
 .hm{display:grid;grid-template-columns:128px repeat(12,minmax(42px,1fr)) 72px;gap:6px;align-items:center}
 .hm .c{height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
 .drop{border:1.5px dashed var(--b3);border-radius:14px;padding:22px;text-align:center;color:var(--soft);font-size:13.5px;cursor:pointer}
@@ -124,14 +126,14 @@ td:first-child{text-align:left}
 <script src="enderecos.js?v=2"></script>
 <script src="entrada.js?v=1"></script>
 <script src="banco.js?v=1"></script>
-<script src="fin-rules.js?v=42"></script>
-<script src="fin-import.js?v=42"></script>
-<script src="fin-core.js?v=42"></script>
-<script src="fin-anual.js?v=42"></script>
-<script src="fin-app.js?v=42"></script>
-<script src="fin-evo.js?v=42"></script>
-<script src="fin-ui.js?v=42"></script>
-<script src="fin-nomes.js?v=42"></script>
+<script src="fin-rules.js?v=43"></script>
+<script src="fin-import.js?v=43"></script>
+<script src="fin-core.js?v=43"></script>
+<script src="fin-anual.js?v=43"></script>
+<script src="fin-app.js?v=43"></script>
+<script src="fin-evo.js?v=43"></script>
+<script src="fin-ui.js?v=43"></script>
+<script src="fin-nomes.js?v=43"></script>
 <script src="atualizacao.js"></script>
 </body>
 </html>

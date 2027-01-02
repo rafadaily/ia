@@ -171,44 +171,53 @@ function saveNewTx() {
 
 /* patrimônio: saldos e movimentos */
 function openSaldos() {
-  const k = ymk(S.y, S.m), p = patMonth(S.y, S.m), cur = PATM()[k] || {}, rows = [];
+  const k = ymk(S.y, S.m), p = patMonth(S.y, S.m), cur = PATM()[k] || {}, rows = [], bb = p && p.acc.find(a => a.id === 'bb');
   rows.push({ id: 'nu', nm: 'Conta Nubank', fim: cur.nu ? cur.nu.fim : '', rend: cur.nu ? cur.nu.rend : '', lock: !!(cur.nu && cur.nu.src) });
-  rows.push({ id: 'bb', nm: 'Conta BB', fim: cur.bb ? cur.bb.fim : '', lock: !!(cur.bb && cur.bb.src) });
-  const rf = p && p.acc.find(a => a.id === 'rf');
-  rows.push({ id: 'rf', nm: 'BB Rende Fácil', fim: cur.rf ? cur.rf.fim : '', hint: rf ? 'estimado: ' + brl0(rf.fim) : '' });
+  rows.push({ id: 'bb', nm: 'Conta BB', fim: cur.rf ? cur.rf.fim + bbCC(PATM(), k) : cur.bb && !cur.bb.src ? cur.bb.fim : '', hint: bb ? (bb.est ? 'estimado: ' : 'último: ') + brl0(bb.fim) : '' });
   const names = new Set(); Object.values(PATM()).forEach(x => Object.keys(x.man || {}).forEach(n => names.add(n)));
-  [...names].forEach(n => { const a = (cur.man || {})[n] || {}; const last = p && p.acc.find(x => x.id === 'man:' + n); rows.push({ id: 'man:' + n, nm: n, fim: a.fim !== undefined ? a.fim : '', rend: a.rend !== undefined ? a.rend : '', hint: last && last.asOf !== k ? 'último: ' + brl0(last.fim) : '' }); });
+  [...names].sort().forEach(n => {
+    const a = (cur.man || {})[n] || {}, last = p && p.acc.find(x => x.id === 'man:' + n), l = Object.values(PATMV()).filter(x => x.a === n && x.d.slice(0, 7) === k);
+    const ap = a.ap !== undefined ? a.ap : l.length ? l.reduce((s, x) => s + x.v, 0) : '';
+    rows.push({ id: 'man:' + n, nm: n, fim: a.fim !== undefined ? a.fim : '', ap, ap0: ap, warn: !!a.fa, hint: a.fa ? 'informe a entrada ou saída' : a.rend !== undefined ? 'rendeu ' + brl(a.rend) : last && last.asOf !== k ? 'último: ' + brl0(last.fim) : '' });
+  });
   M = { k: 'saldos', rows, nn: '', nt: 'Renda fixa', nl: 'diária' }; renderModal();
 }
-const money = v => v === '' || v === null || v === undefined ? '' : brl(v).replace('R$ ', '');
-const pmoney = s => { const t = String(s || '').replace(/[^\d,.-]/g, ''); if (!t) return null; const v = parseFloat(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return isFinite(v) ? v : null; };
+/* saldo da conta corrente do BB, fora o Rende Fácil, até o mês */
+const bbCC = (P, k) => { const j = Object.keys(P).filter(x => x <= k && P[x].bb && isFinite(P[x].bb.fim)).sort().pop(); return j && P[j].bb.fim > 0.5 ? P[j].bb.fim : 0; };
+const money = v => v === '' || v === null || v === undefined ? '' : typeof v === 'string' ? v : brl(v).replace('R$ ', '');
+const pmoney = s => { const t = String(s === 0 ? '0' : s || '').replace(/−/g, '-').replace(/[^\d,.-]/g, ''); if (!t) return null; const v = parseFloat(t.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t); return isFinite(v) ? v : null; };
 function mSaldos() {
-  const k = ymk(S.y, S.m);
+  const inp = (k, i, v, ph, lock, kb) => '<input class="inp" ' + (kb ? 'inputmode="decimal" ' : '') + 'data-in="' + k + '" data-v="' + i + '" value="' + esc(money(v)) + '" placeholder="' + ph + '" aria-label="' + ph + ' · ' + esc(M.rows[i].nm) + '" ' + (lock ? 'disabled ' : '') + 'style="width:100%;text-align:right">';
+  const sec = (t, c2, f, g) => { const l = M.rows.map((r, i) => [r, i]).filter(([r]) => f(r)); return !l.length ? '' : '<div style="display:flex;flex-direction:column;gap:10px"><div class="sld" style="font-size:12px;color:var(--mut)"><span style="font-weight:600;color:var(--soft)">' + t + '</span><span style="text-align:right">Saldo</span><span style="text-align:right">' + c2 + '</span></div>' +
+    l.map(([r, i]) => '<div class="sld"><span style="display:flex;flex-direction:column"><span style="font-size:14px">' + esc(r.nm) + '</span>' + (r.hint || r.lock ? '<span style="font-size:11.5px;color:' + (r.warn ? '#FACC15' : 'var(--mut)') + '">' + (r.lock ? 'do extrato importado' : esc(r.hint)) + '</span>' : '') + '</span>' + inp('sal', i, r.fim, 'saldo', r.lock, true) + g(r, i) + '</div>').join('') + '</div>'; };
   const body = '<span style="color:var(--mut);font-size:12.5px">Saldos de fim de ' + MES[S.m].toLowerCase() + '/' + S.y + '. Os que vêm dos extratos importados já aparecem preenchidos.</span>' +
-    '<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;gap:10px;font-size:12px;color:var(--mut)"><span style="flex:1 1 180px"></span><span style="width:150px;text-align:right">Saldo</span><span style="width:120px;text-align:right">Rendeu no mês</span></div>' + M.rows.map((r, i) => '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1 1 180px;display:flex;flex-direction:column"><span style="font-size:14px">' + esc(r.nm) + '</span>' + (r.hint || r.lock ? '<span style="font-size:11.5px;color:var(--mut)">' + (r.lock ? 'do extrato importado' : esc(r.hint)) + '</span>' : '') + '</span>' +
-      '<input class="inp" inputmode="decimal" data-in="sal" data-v="' + i + '" value="' + money(r.fim) + '" placeholder="saldo" ' + (r.lock ? 'disabled ' : '') + 'style="width:150px;text-align:right">' +
-      (r.id === 'nu' || r.id.startsWith('man:') ? '<input class="inp" inputmode="decimal" data-in="salr" data-v="' + i + '" value="' + money(r.rend) + '" placeholder="rendeu" ' + (r.lock ? 'disabled ' : '') + 'style="width:120px;text-align:right">' : '<span style="width:120px"></span>') + '</div>').join('') + '</div>' +
+    sec('Contas', 'Rendeu no mês', r => !r.id.startsWith('man:'), (r, i) => r.id === 'nu' ? inp('salr', i, r.rend, 'rendeu', r.lock, true) : '<span></span>') +
+    sec('Investimentos', 'Entrada / −saída', r => r.id.startsWith('man:'), (r, i) => inp('sala', i, r.ap, 'valor')) +
     '<div style="border-top:1px solid #20263A;padding-top:12px;display:flex;flex-direction:column;gap:8px"><span style="font-size:12.5px;color:var(--mut)">Outro investimento</span><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" data-in="snn" value="' + esc(M.nn) + '" placeholder="Nome (ex.: Tesouro Selic)" style="flex:2 1 200px"><input class="inp" data-in="snt" value="' + esc(M.nt) + '" placeholder="Tipo" style="flex:1 1 120px"><input class="inp" data-in="snl" value="' + esc(M.nl) + '" placeholder="Liquidez" style="flex:1 1 100px"></div></div>';
   return dlg('Atualizar saldos', body, foot('ssave'), 640);
 }
 function saveSaldos() {
-  const k = ymk(S.y, S.m), pat = JSON.parse(JSON.stringify(D.pat || {})); pat.m = pat.m || {}; const cur = pat.m[k] = pat.m[k] || {};
+  const k = ymk(S.y, S.m), pat = JSON.parse(JSON.stringify(D.pat || {})); pat.m = pat.m || {}; const cur = pat.m[k] = pat.m[k] || {}, nn = (M.nn || '').trim();
   M.rows.forEach(r => {
     if (r.lock) return;
     const fim = pmoney(r.fim), rend = pmoney(r.rend);
     if (r.id === 'nu') { if (fim === null) delete cur.nu; else cur.nu = { fim, rend: rend === null ? undefined : rend, ini: rend !== null ? fim - rend : undefined }; }
-    else if (r.id === 'bb') { if (fim === null) delete cur.bb; else cur.bb = { fim }; }
-    else if (r.id === 'rf') { if (fim === null) delete cur.rf; else cur.rf = { fim }; }
-    else { const n = r.id.slice(4); cur.man = cur.man || {}; if (fim === null) delete cur.man[n]; else { const prev = Object.values(pat.m).map(x => (x.man || {})[n]).find(Boolean) || {}; cur.man[n] = { fim, tipo: prev.tipo, liq: prev.liq }; if (rend !== null) { cur.man[n].rend = rend; cur.man[n].ini = fim - rend; } } }
+    else if (r.id === 'bb') { if (cur.bb && !cur.bb.src) delete cur.bb; if (fim === null) delete cur.rf; else cur.rf = { fim: Math.max(0, Math.round((fim - bbCC(pat.m, k)) * 100) / 100) }; }
+    else {
+      const n = r.id.slice(4); cur.man = cur.man || {}; if (fim === null) { delete cur.man[n]; return; }
+      const era = cur.man[n] || Object.values(pat.m).map(x => (x.man || {})[n]).find(Boolean) || {}, ap = pmoney(r.ap), o = { fim, tipo: era.tipo, liq: era.liq };
+      if (ap !== null && ((cur.man[n] && cur.man[n].ap !== undefined) || ap !== pmoney(r.ap0))) o.ap = ap;
+      cur.man[n] = o;
+    }
   });
-  if ((M.nn || '').trim()) { cur.man = cur.man || {}; cur.man[M.nn.trim()] = { fim: 0, tipo: M.nt || 'Investimento', liq: M.nl || '—' }; }
+  if (nn) { cur.man = cur.man || {}; if (!cur.man[nn]) cur.man[nn] = { fim: 0, tipo: M.nt || 'Investimento', liq: M.nl || '—' }; }
   const clean = o => JSON.parse(JSON.stringify(o));
-  save('pat', clean(pat));
-  if ((M.nn || '').trim()) { const n = M.nn.trim(); M.nn = ''; openSaldos(); M.rows.forEach(r => { if (r.id === 'man:' + n) r.fim = ''; }); return; }
+  save('pat', clean(recalcInv(pat)));
+  if (nn) { M.nn = ''; openSaldos(); M.rows.forEach(r => { if (r.id === 'man:' + nn && !r.fim) { r.fim = ''; r.hint = ''; r.warn = false; } }); renderModal(); return; }
   closeModal();
 }
 function mAporte() {
-  const p = patMonth(S.y, S.m), accs = [['rf', 'BB Rende Fácil'], ['nu', 'Conta Nubank']].concat(p ? p.acc.filter(a => a.id.startsWith('man:')).map(a => [a.id.slice(4), a.nm]) : []);
+  const p = patMonth(S.y, S.m), accs = (p ? p.acc.filter(a => a.id.startsWith('man:')).map(a => [a.id.slice(4), a.nm]) : []).concat([['nu', 'Conta Nubank'], ['rf', 'Conta BB']]);
   const seg = (on, v, txt) => '<button data-act="aptp" data-v="' + v + '" style="flex:1 1 0;height:36px;padding:0 14px;border-radius:9px;border:0;' + (on ? 'background:#242B38;color:var(--ink)' : 'background:transparent;color:var(--mut)') + '">' + txt + '</button>';
   const body = '<div style="display:flex;background:#0E121A;border:1px solid var(--b2);border-radius:12px;padding:4px;gap:2px">' + seg(M.tp === 'a', 'a', 'Aporte') + seg(M.tp === 'r', 'r', 'Resgate') + '</div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="fld" style="flex:1 1 160px">Data<input class="inp" type="date" data-in="ad" value="' + M.d + '" style="color-scheme:dark"></label><label class="fld" style="flex:1 1 160px">Valor<input class="inp" inputmode="decimal" data-in="av" value="' + esc(M.v) + '" placeholder="R$ 0,00" data-focus></label></div>' +
@@ -219,8 +228,9 @@ function saveAporte() {
   const v = pmoney(M.v); if (!(v > 0)) { M.err = 'Informe um valor maior que zero.'; return renderModal(); }
   const p = patMonth(S.y, S.m), acc = p && p.acc.find(a => a.id === M.a || a.id === 'man:' + M.a);
   const pat = JSON.parse(JSON.stringify(D.pat || {})); pat.mv = pat.mv || {};
-  pat.mv['u' + Date.now().toString(36)] = { d: M.d, a: M.a, v: M.tp === 'a' ? v : -v, nm: acc ? acc.nm : M.a === 'rf' ? 'BB Rende Fácil' : M.a };
-  save('pat', pat); closeModal();
+  pat.mv['u' + Date.now().toString(36)] = { d: M.d, a: M.a, v: M.tp === 'a' ? v : -v, nm: acc ? acc.nm : M.a === 'rf' ? 'Conta BB' : M.a };
+  const inv = ((pat.m || {})[M.d.slice(0, 7)] || {}).man; if (inv && inv[M.a] && inv[M.a].ap !== undefined) inv[M.a].ap += M.tp === 'a' ? v : -v;
+  save('pat', recalcInv(pat)); closeModal();
 }
 
 /* ---------- importação ---------- */
@@ -233,19 +243,21 @@ async function libs() {
 }
 function mImport() {
   let body = '<label class="drop" id="drop" tabindex="0"><input type="file" id="fin-files" multiple style="display:none">' +
-    (M.busy ? 'Lendo ' + esc(M.busy) + '…' : '<b style="color:var(--ink)">Escolher arquivos</b> ou arraste aqui<br><span style="font-size:12px;color:var(--mut)">Faturas do cartão Nubank e extratos das contas Nubank e BB, em PDF ou OFX. Pode ser .zip.</span>') + '</label>' +
+    (M.busy ? 'Lendo ' + esc(M.busy) + '…' : '<b style="color:var(--ink)">Escolher arquivos</b> ou arraste aqui<br><span style="font-size:12px;color:var(--mut)">Faturas do cartão Nubank e extratos das contas Nubank e BB, em PDF ou OFX, e tabela de investimentos em PDF. Pode ser .zip.</span>') + '</label>' +
     '<span style="font-size:12px;color:var(--mut)">Os arquivos são lidos aqui no navegador; só os lançamentos vão para a sua conta.</span>';
   if (M.res) {
     const kinds = { fatura: 'Fatura do cartão', nuconta: 'Extrato Nubank', ofx: 'Extrato' };
     const docs = M.res.docs.slice().sort((a, b) => (dKey(a) < dKey(b) ? -1 : 1));
     const cnt = (f) => docs.filter(f).length, nC = cnt(x => x.kind === 'fatura'), nN = cnt(x => x.kind === 'nuconta'), nB = cnt(x => x.kind === 'ofx' && x.bank === 'bb');
-    body += '<div style="font-size:13px;color:var(--soft)">' + [nC ? nC + ' fatura' + (nC > 1 ? 's' : '') + ' do cartão' : '', nN ? nN + ' extrato' + (nN > 1 ? 's' : '') + ' da conta Nubank' : '', nB ? nB + ' extrato' + (nB > 1 ? 's' : '') + ' do BB' : ''].filter(Boolean).join(' · ') + '</div>';
+    body += '<div style="font-size:13px;color:var(--soft)">' + [nC ? nC + ' fatura' + (nC > 1 ? 's' : '') + ' do cartão' : '', nN ? nN + ' extrato' + (nN > 1 ? 's' : '') + ' da conta Nubank' : '', nB ? nB + ' extrato' + (nB > 1 ? 's' : '') + ' do BB' : '', cnt(x => x.kind === 'inv') ? '1 tabela de investimentos' : ''].filter(Boolean).join(' · ') + '</div>';
     body += '<div style="display:flex;flex-direction:column;gap:2px;max-height:300px;overflow-y:auto" class="num">' + docs.map(x => {
+      if (x.kind === 'inv') return x.series.map(s => { const ks = Object.keys(s.m).sort(), u = ks[ks.length - 1]; return '<div class="row" style="padding:6px 0;border-top:1px solid #20263A;gap:10px"><span style="min-width:0;overflow-wrap:anywhere">' + esc(s.nome) + '</span><span style="color:var(--mut);text-align:right">' + ymLabK(ks[0]) + ' a ' + ymLabK(u) + ' · ' + brl0(s.m[u].fim) + '</span></div>'; }).join('');
       const n = x.kind === 'fatura' ? x.tx.length : x.tx.filter(t => t.v < 0).length;
       const lab = x.kind === 'fatura' ? 'Fatura ' + ymLabK(x.key) : x.kind === 'nuconta' ? 'Conta Nubank · ' + ymLabK(x.ini.slice(0, 7)) : 'Conta ' + (x.bank === 'bb' ? 'BB' : 'Nubank') + ' · ' + ymLabK(x.end.slice(0, 7));
       return '<div class="row" style="padding:6px 0;border-top:1px solid #20263A"><span class="ell">' + (x.ok === false ? '<span style="color:#F87171">⚠ </span>' : '') + esc(lab) + '</span><span style="color:var(--mut);white-space:nowrap">' + n + ' lançamentos' + (x.kind === 'fatura' ? ' · ' + brl0(x.total) : '') + '</span></div>';
     }).join('') + '</div>' +
       (M.res.errs.length ? '<div style="color:#F87171;font-size:12.5px">' + M.res.errs.map(esc).join('<br>') + '</div>' : '') +
+      M.res.docs.filter(x => x.kind === 'inv').flatMap(x => { const q = poeInvest(JSON.parse(JSON.stringify(D.pat || {})), x); return x.series.flatMap(s => Object.keys(s.m).sort().filter(k => q.m[k].man[s.nome].fa).map(k => '<span style="color:#FACC15;font-size:12.5px">⚠ ' + esc(s.nome) + ', ' + ymLabK(k) + ': o saldo mudou sem entrada ou saída informada. O rendimento desse mês fica em branco até você informar, em Atualizar saldos.</span>')); }).join('') +
       M.res.docs.filter(x => x.ok === false && x.kind === 'fatura').map(x => '<span style="color:#FACC15;font-size:12.5px">⚠ Fatura ' + ymLabK(x.key) + ': a soma dos lançamentos difere do total em ' + brl(Math.abs(x.total - x.sum)) + ' (pode ser saldo da fatura anterior). Os lançamentos entram normalmente.</span>').join('') +
       M.res.docs.filter(x => x.fmt === 'pdf' && x.ok !== true).map(x => '<span style="color:#FACC15;font-size:12.5px">⚠ Conta BB ' + ymLabK(x.end.slice(0, 7)) + ': ' + (x.ok === null ? 'sem saldo anterior ou final no arquivo para conferir os lançamentos.' : 'os lançamentos lidos diferem do saldo final em ' + brl(Math.abs(x.dif)) + '.') + ' Confira antes de importar.</span>').join('');
   }
@@ -264,7 +276,7 @@ function unpack(o) {
     return { kind: 'ofx', bank: x.bank, start: x.start, end: x.end, bal: x.bal, balDate: x.balDate, tx };
   });
 }
-const dKey = x => x.kind === 'fatura' ? 'c' + x.key : x.kind === 'nuconta' ? 'n' + x.ini : (x.bank || 'o') + x.end;
+const dKey = x => x.kind === 'inv' ? 'i' + x.series.map(s => s.nome).join('|') : x.kind === 'fatura' ? 'c' + x.key : x.kind === 'nuconta' ? 'n' + x.ini : (x.bank || 'o') + x.end;
 const ymLabK = k => MS[+k.slice(5, 7) - 1] + '/' + k.slice(0, 4);
 async function readImport(files) {
   M.busy = files.length + ' arquivo' + (files.length > 1 ? 's' : ''); M.done = null; renderModal();
@@ -291,16 +303,26 @@ async function readImport(files) {
   } catch (e) { if (M) M.res = { docs: (M.res || {}).docs || [], errs: ['Falha ao ler: ' + (e.message || e)] }; }
   if (M) { M.busy = null; renderModal(); }
 }
+/* tabela de investimentos: os meses dela substituem os já gravados; a entrada ou saída informada à mão fica, se a tabela não trouxer outra */
+function poeInvest(pat, x) {
+  pat.m = pat.m || {};
+  x.series.forEach(s => Object.entries(s.m).forEach(([k, o]) => {
+    const c = pat.m[k] = pat.m[k] || {}, era = (c.man = c.man || {})[s.nome] || {}, ref = era.tipo ? era : Object.values(pat.m).map(q => (q.man || {})[s.nome]).find(q => q && q.tipo) || {};
+    const n = { fim: o.fim, tipo: ref.tipo || 'Investimento', liq: ref.liq || '—' }, ap = o.ap !== undefined ? o.ap : era.ap; if (ap !== undefined) n.ap = ap; c.man[s.nome] = n;
+  }));
+  return recalcInv(pat);
+}
 function applyImport(docs) {
   const tx = {}; Object.keys(D.tx).forEach(k => { tx[k] = (D.tx[k].items || []).slice(); });
   const pat = JSON.parse(JSON.stringify(D.pat || {})); pat.m = pat.m || {}; pat.mv = pat.mv || {};
   const touched = new Set(), rm = f => Object.keys(tx).forEach(k => { const n = tx[k].length; tx[k] = tx[k].filter(t => t.man || !f(t)); if (tx[k].length !== n) touched.add(k); });
-  let nNew = 0;
+  let nNew = 0, nInv = 0;
   const add = t => { const k = 'tx-' + t.d.slice(0, 7); (tx[k] = tx[k] || []); if (tx[k].some(x => x.id === t.id)) return; const o = {}; ['id', 'd', 'v', 'src', 'desc', 'est', 'type', 'party', 'parc', 'fat', 'card'].forEach(f => { if (t[f] !== undefined && t[f] !== '') o[f] = t[f]; }); tx[k].push(o); touched.add(k); nNew++; };
   const antes = [];   // lançamentos do BB com classificação própria que vão ser lidos de novo
   const mv = (t, a, nm) => { pat.mv[t.id] = { d: t.d, a, v: -t.v, nm }; };
   docs.forEach(x => {
-    if (x.kind === 'fatura') { rm(t => t.src === 'card' && t.fat === x.key); x.tx.forEach(add); }
+    if (x.kind === 'inv') { poeInvest(pat, x); nInv += x.series.reduce((a, s) => a + Object.keys(s.m).length, 0); }
+    else if (x.kind === 'fatura') { rm(t => t.src === 'card' && t.fat === x.key); x.tx.forEach(add); }
     else if (x.kind === 'nuconta') {
       const a = x.ini, b = x.fim; rm(t => t.src === 'nu' && t.d >= a && t.d <= b);
       x.tx.forEach(t => { if (t.v < 0) add(t); if (/criptomoedas/i.test(t.type || '')) mv(t, 'cripto', 'Cripto Nubank'); else if (/Aplicação|Resgate|RDB|CDB/i.test(t.type || '')) mv(t, 'nu', /RDB|CDB/i.test(t.type) ? 'CDB/RDB Nubank' : 'Nubank'); });
@@ -313,12 +335,12 @@ function applyImport(docs) {
         Object.keys(pat.mv).forEach(id => { const q = pat.mv[id]; if (q.a === 'rf' && id[0] === 'b' && sai(q.d)) delete pat.mv[id]; });
       }
       rm(t => t.src === s && sai(t.d));
-      x.tx.forEach(t => { if (t.v < 0) add(t); if (s === 'bb' && /Rende F[aá]cil/i.test(t.desc || '')) mv(t, 'rf', 'BB Rende Fácil'); });
+      x.tx.forEach(t => { if (t.v < 0) add(t); if (s === 'bb' && /Rende F[aá]cil/i.test(t.desc || '')) mv(t, 'rf', 'Conta BB'); });
       if (typeof x.bal === 'number' && isFinite(x.bal)) { const kb = (x.balDate || x.end).slice(0, 7); pat.m[kb] = pat.m[kb] || {}; if (s === 'bb') pat.m[kb].bb = { fim: x.bal, src: 'ofx' }; else if (!pat.m[kb].nu || !pat.m[kb].nu.src) pat.m[kb].nu = { fim: x.bal, src: 'ofx' }; }
     }
   });
   touched.forEach(k => save(k, { items: tx[k].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0) }));
-  save('pat', pat);
+  save('pat', recalcInv(pat));
   /* o mesmo lançamento pode ter outro código no PDF e no OFX: a classificação passa para o de mesma data e valor */
   const troca = {};
   antes.forEach(t => {
@@ -326,7 +348,7 @@ function applyImport(docs) {
     const n = l.find(z => z.src === t.src && z.d === t.d && z.v === t.v && !(cfg().txo || {})[z.id] && !Object.values(troca).includes(z.id)); if (n) troca[t.id] = n.id;
   });
   if (Object.keys(troca).length) setCfg(c => { Object.entries(troca).forEach(([a, b]) => { c.txo[b] = c.txo[a]; delete c.txo[a]; }); });
-  return { n: nNew, months: touched.size };
+  return { n: nNew, months: touched.size, inv: nInv };
 }
 
 /* ---------- eventos ---------- */
@@ -351,7 +373,7 @@ document.addEventListener('click', ev => {
     case 'newtx': M = { k: 'newtx', d: (S.y === now.getFullYear() && S.m === now.getMonth()) ? now.toISOString().slice(0, 10) : ymk(S.y, S.m) + '-01', v: '', n: '', s: 'card', cat: 'Alimentação', sub: 'Mercado' }; renderModal(); break;
     case 'import': M = { k: 'import' }; renderModal(); break;
     case 'saldos': openSaldos(); break;
-    case 'aporte': M = { k: 'aporte', tp: 'a', d: ymk(S.y, S.m) + '-' + pad(Math.min(28, now.getDate())), v: '', a: 'rf' }; renderModal(); break;
+    case 'aporte': M = { k: 'aporte', tp: 'a', d: ymk(S.y, S.m) + '-' + pad(Math.min(28, now.getDate())), v: '', a: (((patMonth(S.y, S.m) || { acc: [] }).acc.find(z => z.id.startsWith('man:')) || {}).id || 'man:rf').slice(4) }; renderModal(); break;
     case 'close': closeModal(); render(); break;
     case 'submeta': { const m = (cfg().submetas || {})[v]; M = { k: 'submeta', s: v, v: m ? 'R$ ' + m.toLocaleString('pt-BR') : '' }; renderModal(); break; }
     case 'smsave': { const n = digits(M.v), s = M.s; setCfg(c => { c.submetas = c.submetas || {}; if (n) c.submetas[s] = n; else delete c.submetas[s]; }); closeModal(); render(); break; }
@@ -377,7 +399,7 @@ document.addEventListener('click', ev => {
       if (M.rules) { const rr = JSON.stringify(M.rules); setCfg(c => { c.seed = rr; }); }
       const r = M.res && M.res.docs.length ? applyImport(M.res.docs) : null;
       S.picked = false; pickStartMonth(); render();
-      M.done = (r ? r.n + ' lançamentos novos em ' + r.months + ' meses. ' : '') + (M.rules ? 'Regras de classificação salvas. ' : '') + 'Os dados já aparecem nas abas.'; M.res = null; M.rules = null; renderModal(); break; }
+      M.done = (r && (r.n || !r.inv) ? r.n + ' lançamentos novos em ' + r.months + ' meses. ' : '') + (r && r.inv ? r.inv + ' saldos de investimentos. ' : '') + (M.rules ? 'Regras de classificação salvas. ' : '') + 'Os dados já aparecem nas abas.'; M.res = null; M.rules = null; renderModal(); break; }
   }
 });
 document.addEventListener('change', ev => {
@@ -401,6 +423,7 @@ document.addEventListener('input', ev => {
   if (map[k]) M[map[k]] = el.value;
   else if (k === 'sal') M.rows[+el.dataset.v].fim = el.value;
   else if (k === 'salr') M.rows[+el.dataset.v].rend = el.value;
+  else if (k === 'sala') M.rows[+el.dataset.v].ap = el.value;
   else if (k === 'fv') M.v[+el.dataset.v] = el.value;
 });
 document.addEventListener('keydown', ev => {

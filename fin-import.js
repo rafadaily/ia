@@ -1,6 +1,6 @@
 /* Rafael Alves · Finanças — leitura de arquivos dos bancos.
    Lê, no próprio navegador, faturas do cartão Nubank (PDF), extratos das contas Nubank e BB
-   (PDF ou OFX) e arquivos .zip com esses documentos. Nada é enviado a servidores. */
+   (PDF ou OFX), tabela de investimentos (PDF) e arquivos .zip com esses documentos. Nada é enviado a servidores. */
 (function (root) {
   'use strict';
   const MON = { JAN:1, FEV:2, MAR:3, ABR:4, MAI:5, JUN:6, JUL:7, AGO:8, SET:9, OUT:10, NOV:11, DEZ:12 };
@@ -245,6 +245,47 @@
     return { kind: 'ofx', bank, start: d8(tag(text, 'DTSTART')), end: d8(tag(text, 'DTEND')), bal: isFinite(bal) ? bal : null, balDate, tx };
   }
 
+  /* ---------- tabela de investimentos (PDF) ----------
+     Uma ou mais tabelas lado a lado, cada uma com título, meses (em português ou inglês, com o ano) e as colunas Saldo e Entradas / Saídas.
+     Página sem título: continua a tabela que estava na mesma posição na página anterior. */
+  const MES3 = { jan:1, feb:2, fev:2, mar:3, apr:4, abr:4, may:5, mai:5, jun:6, jul:7, aug:8, ago:8, sep:9, set:9, oct:10, out:10, nov:11, dec:12, dez:12 };
+  const nomeInv = s => { const t = s.replace(/\s+/g, ' ').trim(), nu = /nuban/i.test(t); return nu && /caixinha/i.test(t) ? 'Caixinhas (Nubank)' : nu && /renda\s*fixa/i.test(t) ? 'Investimento Renda Fixa (Nubank)' : t; };
+  function parseInvest(pages) {
+    const series = [];
+    pages.forEach(lines => {
+      const its = lines.flatMap(l => l.items.map(i => Object.assign({ y: l.y }, i))), meses = [];
+      lines.forEach(l => l.items.forEach((i, n) => {
+        const q = l.items[n + 1], t = /\d{4}$/.test(i.s) || !q ? i.s : i.s + ' ' + q.s, r = t.match(/^([a-zç]{3,})\.?(?:\s+de\s+|[\s/]+)(20\d{2})$/i), mm = r && MES3[r[1].slice(0, 3).toLowerCase()];
+        if (mm) meses.push({ y: l.y, x: i.x, fim: t === i.s ? i.x + i.w : q.x + q.w, k: r[2] + '-' + pad(mm) });
+      }));
+      if (meses.length < 2) return;
+      const blocos = [];
+      meses.slice().sort((a, b) => a.fim - b.fim).forEach(z => { const b = blocos.find(c => Math.abs(c.fim - z.fim) < 25); if (b) { b.l.push(z); b.x = Math.min(b.x, z.x); } else blocos.push({ fim: z.fim, x: z.x, l: [z] }); });
+      const topo = Math.max(...meses.map(z => z.y)), lim = b => { const n = blocos[blocos.indexOf(b) + 1]; return n ? n.x : Infinity; };
+      const cab = blocos.map(b => { const c = its.filter(i => i.y > topo && i.x > b.fim && i.x < lim(b)); return { s: c.find(i => /^saldo$/i.test(i.s)), e: c.find(i => /^entradas/i.test(i.s)) }; });
+      if (!cab.every(c => c.s && c.e)) return;
+      blocos.forEach((b, n) => {
+        const { s, e } = cab[n], yc = Math.max(s.y, e.y), esq = n ? (blocos[n - 1].dir + b.x) / 2 : -Infinity, cs = s.x + s.w / 2, ce = Math.max(e.x + e.w / 2, cs + (s.x - b.fim) + s.w);
+        b.dir = Math.max(e.x + e.w, ...its.filter(i => i.y < yc && i.x > b.fim && i.x < lim(b)).map(i => i.x + i.w));
+        const prox = blocos[n + 1], fimT = prox ? (b.dir + prox.x) / 2 : Infinity;
+        const tit = its.filter(i => i.y > yc + 4 && i.x >= esq && i.x < fimT && !/^entradas|^sa[ií]das|^[/]$/i.test(i.s)).sort((p, q) => Math.abs(p.y - q.y) > 3 ? q.y - p.y : p.x - q.x).map(i => i.s).join(' ');
+        let sr = series.find(z => z.pos === n); if (tit || !sr) { sr = { pos: n, nome: nomeInv(tit || 'Investimento ' + (n + 1)), m: {} }; series.forEach(z => { if (z.pos === n) z.pos = -1; }); series.push(sr); }
+        b.l.forEach(z => {
+          const li = its.filter(i => i.x > z.fim && i.x < lim(b) && Math.abs(i.y - z.y) <= 8 && !b.l.some(o => Math.abs(o.y - i.y) < Math.abs(z.y - i.y))).sort((p, q) => p.x - q.x), o = {};
+          li.forEach((i, j) => {
+            if (!/^[−-]?(R\$)?\s?[−-]?\s?[\d.]+,\d{2}$/.test(i.s)) return;
+            const a = li[j - 1], rs = a && /^[−-]?\s?R\$\s?[−-]?$/.test(a.s) ? a : null, x0 = rs ? rs.x : i.x, v = Math.abs(num(i.s)) * (/[−-]/.test(i.s + (rs ? rs.s : '')) ? -1 : 1), c = (x0 + i.x + i.w) / 2;
+            o[Math.abs(c - cs) <= Math.abs(c - ce) ? 'fim' : 'ap'] = v;
+          });
+          if (o.fim === undefined && o.ap < 0) o.fim = 0;
+          if (o.fim !== undefined) sr.m[z.k] = o;
+        });
+      });
+    });
+    const l = series.filter(z => Object.keys(z.m).length).map(z => ({ nome: z.nome, m: z.m }));
+    return l.length ? { kind: 'inv', series: l, tx: [], ok: true } : null;
+  }
+
   /* ---------- entrada principal: lista de arquivos (aceita .zip) ---------- */
   async function readFiles(files, libs) {
     const out = [], errs = [];
@@ -261,8 +302,8 @@
           const r = parseOFX(text); if (r) out.push(Object.assign(r, { file: name })); else errs.push(name + ': formato não reconhecido');
         } else if (low.endsWith('.pdf')) {
           const pages = await pdfPages(await getBuf(), libs.pdfjs);
-          const r = parseFatura(pages) || parseNuConta(pages) || parseBB(pages);
-          if (r) out.push(Object.assign(r, { file: name })); else errs.push(name + ': não parece fatura do Nubank nem extrato do Nubank ou do BB');
+          const r = parseFatura(pages) || parseNuConta(pages) || parseBB(pages) || parseInvest(pages);
+          if (r) out.push(Object.assign(r, { file: name })); else errs.push(name + ': não parece fatura do Nubank, extrato do Nubank ou do BB nem tabela de investimentos');
         }
       } catch (e) { errs.push(name + ': ' + (e && e.message || e)); }
     };
@@ -270,5 +311,5 @@
     return { docs: out, errs };
   }
 
-  root.FinImport = { readFiles, parseFatura, parseNuConta, parseBB, parseOFX, pdfPages, hash };
+  root.FinImport = { readFiles, parseFatura, parseNuConta, parseBB, parseInvest, parseOFX, pdfPages, hash };
 })(typeof window !== 'undefined' ? window : globalThis);
