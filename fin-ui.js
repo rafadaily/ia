@@ -121,7 +121,18 @@ function mTx() {
   const extra = t.man ? '<button class="btn" data-act="txdel" style="margin-right:auto;color:#F87171">Excluir</button>' : '<button class="btn" data-act="txnot" style="margin-right:auto">Não é gasto</button>';
   return dlg('Classificar lançamento', body, foot('txsave', extra), 600);
 }
+/* subcategoria digitada que já existe: usa a grafia dela e, se ela só existe em outra categoria, troca a categoria
+   (menos quando a categoria foi escolhida à mão nesta janela). Atualiza os campos sem redesenhar, para não perder o toque em Salvar */
+function ajustaCat() {
+  if (!M || (M.k !== 'tx' && M.k !== 'newtx')) return;
+  const n = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(), q = n(M.sub); if (!q) return;
+  const em = allCats().map(([c, subs]) => [c, subs.find(s => n(s) === q)]).filter(x => x[1]), alvo = em.find(x => x[0] === M.cat) || (!M.catSel && em.length === 1 ? em[0] : null);
+  if (!alvo) return;
+  [M.cat, M.sub] = alvo;
+  const sc = mr().querySelector('[data-in="tcat"]'), si = mr().querySelector('[data-in="tsub"]'); if (sc) sc.value = M.cat; if (si && si.value !== M.sub) si.value = M.sub;
+}
 function saveTx(val) {
+  if (val !== 'x') ajustaCat();
   const sub = (M.sub || '').trim();
   if (val !== 'x' && !sub) return;
   const v = val === 'x' ? 'x' : [M.cat, sub];
@@ -147,6 +158,7 @@ function mNewTx() {
   return dlg('Novo lançamento', body, foot('nsave'), 560);
 }
 function saveNewTx() {
+  ajustaCat();
   const t = String(M.v).replace(/[^\d,.-]/g, ''), v = parseFloat(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(M.d)) { M.err = 'Informe a data.'; return renderModal(); }
   if (!(v > 0)) { M.err = 'Informe um valor maior que zero.'; return renderModal(); }
@@ -378,7 +390,8 @@ document.addEventListener('change', ev => {
   if (k === 'fv') { M.v[+el.dataset.v] = el.value; renderModal(); return; }
   if (k === 'ffrom') M.from = el.value; else if (k === 'fto') M.to = el.value;
   else if (k === 'cm' || k === 'cs') { M[k === 'cm' ? 'm' : 's'] = el.value; M.t = (cfg().com || {})[M.m + '|' + M.s] || ''; renderModal(); }
-  else if (k === 'tcat') { M.cat = el.value; const subs = (allCats().find(c => c[0] === M.cat) || [null, []])[1]; M.sub = subs[0] || ''; renderModal(); }
+  else if (k === 'tsub') ajustaCat();
+  else if (k === 'tcat') { M.cat = el.value; M.catSel = true; const subs = (allCats().find(c => c[0] === M.cat) || [null, []])[1]; M.sub = subs[0] || ''; renderModal(); }
   else if (k === 'aa') M.a = el.value;
   else if (k === 'ns') M.s = el.value;
 });
