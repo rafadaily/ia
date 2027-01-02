@@ -33,11 +33,12 @@ Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 - Ao mudar `banco.js`, subir o `?v=` em `index.html` e em `financas.html`.
 
 ## Finanças
-- `fin-core.js`: dados e contas · `fin-app.js`: telas · `fin-evo.js`: aba Evolução · `fin-import.js`: leitura dos arquivos dos bancos · `fin-rules.js`: categorias · `fin-ui.js`: janelas, importação e login · `fin-nomes.js`: apelidos. Ao mudar, subir o `?v=` de todos em `financas.html`.
+- `fin-core.js`: dados e contas · `fin-anual.js`: gastos anuais · `fin-app.js`: telas · `fin-evo.js`: aba Evolução · `fin-import.js`: leitura dos arquivos dos bancos · `fin-rules.js`: categorias · `fin-ui.js`: janelas, importação e login · `fin-nomes.js`: apelidos. Ao mudar, subir o `?v=` de todos em `financas.html`.
 - O conector repete `fin-rules.js` e parte do `fin-core.js`: mudança em regra ou cálculo precisa ir também para lá.
 - CDI: o Banco Central publica o mês em andamento com valor parcial. O CDI de um mês só é usado quando já há valor do mês seguinte; até lá, a comparação com o CDI fica em branco, sem valor provisório.
 - Mês fechado (`mesFechado`): pagaram todos os serviços com horas no mês, exceto o Santa Izabel. 2024 e 2025: sempre fechados. De janeiro a outubro/2026 vale também a regra antiga, de 3 ou mais serviços pagos.
 - Extrato do BB em PDF: modelo do site (C/D) e do app (+/−), com os mesmos textos do OFX. Confere saldo anterior + lançamentos = saldo final e avisa se não bater. Importar o mesmo mês em outro formato substitui, sem duplicar, e mantém as classificações.
+- Gastos anuais (`fin-anual.js`): contam em 12 partes, a partir do mês da compra; anuidade de conselho, IPVA e licenciamento, de janeiro a dezembro do ano; parcelas são somadas. Regra por estabelecimento em `cfg.anual` (valor mínimo; `false` = no mês da compra), que vale para o histórico e as renovações. Na primeira abertura, `anInicio` marca as cobranças certas; as outras viram sugestão no quadro. Nenhum nome pessoal fica no código.
 - Categoria com bloco próprio: `CATBL`, em `fin-rules.js` (Compras pessoais = Supérfluos).
 
 ## Exercícios (Agenda, Saúde e Treino)

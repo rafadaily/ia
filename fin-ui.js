@@ -107,8 +107,8 @@ function mSubmeta() {
 /* reclassificar um lançamento */
 function openTx(id) {
   const [, t] = findTx(id); if (!t) return;
-  const ym = t.d.slice(0, 7), [y, m] = ym.split('-').map(Number), it = despMonth(y, m - 1).items.find(x => x.id === id) || t;
-  M = { k: 'tx', id, t, nm: it.nm || FinRules.display(FinRules.merchant(t)), est: FinRules.merchant(t), cat: it.cat || 'Outros', sub: it.sub || 'A identificar', scope: 'one', a: it.a };
+  const c = classif(t) || { cat: 'Outros', sub: 'A identificar' }, an = anuais().ids.has(id);
+  M = { k: 'tx', id, t, nm: t.man ? t.desc : FinRules.display(FinRules.merchant(t)), est: FinRules.merchant(t), cat: c.cat, sub: c.sub, scope: 'one', a: valTx(t), an, an0: an, an0k: an ? anRef(t, c).k : null };
   renderModal();
 }
 function mTx() {
@@ -117,7 +117,7 @@ function mTx() {
   const body = '<div class="ex" style="padding:12px 14px;gap:4px"><b style="font-size:15px">' + esc(M.nm) + '</b><span style="color:var(--soft);font-size:12.5px" class="num">' + t.d.split('-').reverse().join('/') + ' · ' + SRC[t.src][0] + ' · ' + brl(M.a) + (t.parc ? ' · parcela ' + t.parc : '') + '</span>' + (t.desc && t.desc !== M.nm ? '<span style="color:var(--mut);font-size:12px" class="ell">' + esc(t.desc) + '</span>' : '') + '</div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="fld" style="flex:1 1 200px">Categoria' + selBox('data-in="tcat"', cats.map(c => c[0]), M.cat) + '</label>' +
     '<label class="fld" style="flex:1 1 200px">Subcategoria<input class="inp" data-in="tsub" list="subl" value="' + esc(M.sub) + '"><datalist id="subl">' + subs.map(s => '<option value="' + esc(s) + '">').join('') + '</datalist></label></div>' +
-    (t.man ? '' : '<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12.5px;color:var(--mut)">Aplicar a</span><div style="display:flex;background:#0E121A;border:1px solid var(--b2);border-radius:12px;padding:4px;gap:2px">' + seg(M.scope === 'one', 'one', 'Só este lançamento') + seg(M.scope === 'all', 'all', 'Todos de ' + M.nm) + '</div></div>');
+    (t.man ? '' : '<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12.5px;color:var(--mut)">Aplicar a</span><div style="display:flex;background:#0E121A;border:1px solid var(--b2);border-radius:12px;padding:4px;gap:2px">' + seg(M.scope === 'one', 'one', 'Só este lançamento') + seg(M.scope === 'all', 'all', 'Todos de ' + M.nm) + '</div></div>') + (M.a > 0 ? anCampo() : '');
   const extra = t.man ? '<button class="btn" data-act="txdel" style="margin-right:auto;color:#F87171">Excluir</button>' : '<button class="btn" data-act="txnot" style="margin-right:auto">Não é gasto</button>';
   return dlg('Classificar lançamento', body, foot('txsave', extra), 600);
 }
@@ -125,6 +125,7 @@ function saveTx(val) {
   const sub = (M.sub || '').trim();
   if (val !== 'x' && !sub) return;
   const v = val === 'x' ? 'x' : [M.cat, sub];
+  if (val !== 'x' && M.a > 0) anSalva();
   if (M.t.man) {
     const [k] = findTx(M.id), doc = JSON.parse(JSON.stringify(D.tx[k]));
     const t = doc.items.find(x => x.id === M.id); t.cat = M.cat; t.sub = sub; save(k, doc);
@@ -350,6 +351,8 @@ document.addEventListener('click', ev => {
     case 'grp': setCfg(c => { c.groups = c.groups || {}; const cur = groupOf(el.dataset.s); c.groups[el.dataset.s] = cur === v ? 'N' : v; }); renderModal(); break;
     case 'csave': setCfg(c => { c.com = c.com || {}; const k = M.m + '|' + M.s; if ((M.t || '').trim()) c.com[k] = M.t.trim(); else delete c.com[k]; }); closeModal(); break;
     case 'txscope': M.scope = v; renderModal(); break;
+    case 'anseg': M.an = v === '1'; renderModal(); break;
+    case 'ansim': case 'annao': { const x = anSugere().find(z => z.k === v); if (x) setCfg(c => { c.anual = c.anual || {}; c.anual[v] = a === 'ansim' ? x.min : false; }); break; }
     case 'txsave': saveTx(); break;
     case 'txnot': saveTx('x'); break;
     case 'txdel': { const [k] = findTx(M.id); if (k) { const doc = JSON.parse(JSON.stringify(D.tx[k])); doc.items = doc.items.filter(x => x.id !== M.id); save(k, doc); } closeModal(); break; }
@@ -430,7 +433,7 @@ function pickStartMonth() {
   for (let k = 0; k >= -6; k--) { const [y, m] = ymAdd(now.getFullYear(), now.getMonth(), k), x = month(y, m); if (x.ativa !== null && x.desp !== null) { S.y = y; S.m = m; return; } }
 }
 let rTimer = null;
-const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; if (D.escOk && D.finOk) { if (!S.pronto) { S.pronto = true; loadCdi(); } pickStartMonth(); S.status = S.status === 'loading' || S.status === 'slow' ? 'ok' : S.status; } render(); }, 30); };
+const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; if (D.escOk && D.finOk) { if (!S.pronto) { S.pronto = true; loadCdi(); anInicio(); } pickStartMonth(); S.status = S.status === 'loading' || S.status === 'slow' ? 'ok' : S.status; } render(); }, 30); };
 (() => {
   if (typeof firebase === 'undefined') { $('app').innerHTML = '<div class="wrap"><div class="card">Não foi possível carregar o Firebase. Verifique a conexão.</div></div>'; return; }
   firebase.initializeApp(FIREBASE_CONFIG);
@@ -459,11 +462,13 @@ const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; 
         else if (/^m-\d{4}-\d{2}$/.test(id)) D.esc[id] = doc.data();
         else if (id.startsWith('fin-') && F && !F.real) ingest(id.slice(4), doc.data());
       });
+      if (!snap.metadata.fromCache && F && !F.real && !D.srv) { D.srv = true; setTimeout(anInicio, 0); }
       D.escOk = true; soon();
     }, () => { S.status = 'error'; render(); }));
     const fc = base.collection('fin');
     F = { real: true, doc: id => fc.doc(id) }; FP = '';
     un.push(fc.onSnapshot({ includeMetadataChanges: true }, snap => {
+      if (!snap.metadata.fromCache && !D.srv) { D.srv = true; if (D.finOk) setTimeout(anInicio, 0); }
       if (D.finOk ? !snap.docChanges().length : snap.metadata.fromCache && !snap.size) return;
       snap.docs.forEach(doc => ingest(doc.id, doc.data()));
       D.finOk = true; soon(); flush();
@@ -473,7 +478,7 @@ const soon = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.ver++; 
     }));
   }
   firebase.auth().onAuthStateChanged(u => {
-    desliga(); D.escOk = D.finOk = S.pronto = false;
+    desliga(); D.escOk = D.finOk = D.srv = S.pronto = false;
     if (!u) { E = F = null; ENTRADA.busca(() => loginScreen()); return; } ENTRADA.confere();
     S.status = 'loading'; liga(u); render();
     setTimeout(() => { if (S.status === 'loading') { S.status = 'slow'; setStatus(); } }, 12000);

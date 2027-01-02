@@ -239,13 +239,14 @@ function seriesFor(dim, ref) {
 }
 function parcelas() {
   /* parcelas ainda por vir, a partir dos lançamentos do cartão até o mês escolhido */
-  const lastK = ymk(S.y, S.m), seen = {};
+  const lastK = ymk(S.y, S.m), seen = [];
   Object.keys(D.tx).filter(k => k.slice(3) <= lastK).forEach(k => (D.tx[k].items || []).forEach(t => {
     if (t.src !== 'card' || !t.parc) return;
-    const [n, N] = t.parc.split('/').map(Number), key = t.est + '|' + N + '|' + t.v;
-    const ym = t.d.slice(0, 7); if (!seen[key] || seen[key].n < n) seen[key] = { nm: FinRules.display(t.est), n, N, v: t.v, ym };
+    /* a primeira parcela costuma ter centavos a mais: diferença de até R$ 0,20 é a mesma compra */
+    const [n, N] = t.parc.split('/').map(Number), i = seen.findIndex(p => p.est === t.est && p.N === N && Math.abs(p.v - t.v) < .2);
+    const novo = { est: t.est, nm: FinRules.display(t.est), n, N, v: t.v, ym: t.d.slice(0, 7) }; if (i < 0) seen.push(novo); else if (seen[i].n < n) seen[i] = novo;
   }));
-  return Object.values(seen).filter(p => p.N > p.n).map(p => {
+  return seen.filter(p => p.N > p.n).map(p => {
     const [y, m] = p.ym.split('-').map(Number), left = p.N - p.n, [ey, em] = ymAdd(y, m - 1, left);
     const off = (S.y * 12 + S.m) - (y * 12 + m - 1);   // meses entre a última parcela vista e o mês escolhido
     return Object.assign(p, { left: left - off, fim: ymLab(ey, em) });
@@ -311,10 +312,10 @@ function tabDespesas() {
         (open ? subs.map(([s, w]) => {
           const so = U.sub === s;
           return '<div style="display:flex;flex-direction:column"><button data-act="sub" data-v="' + esc(s) + '" aria-expanded="' + so + '" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 6px 7px 24px;border:0;border-bottom:1px solid #1A2030;background:transparent;color:var(--ink);font-size:13px;text-align:left;width:100%"><span style="display:flex;align-items:center;gap:8px;color:var(--soft)" class="ell">' + ARR(so, 11) + esc(s) + '</span><span style="white-space:nowrap">' + brl0(w) + ' <span style="color:var(--mut);display:inline-block;min-width:44px;text-align:right">' + pc(w / T * 100) + '</span></span></button>' +
-            (so ? '<div style="margin:6px 0 8px 24px;background:#0E121A;border:1px solid #20263A;border-radius:12px;padding:4px 12px">' + d.items.filter(t => t.sub === s).sort((a, b) => a.d < b.d ? -1 : 1).map(t => '<button data-act="tx" data-v="' + esc(t.id) + '" title="Reclassificar" style="display:grid;grid-template-columns:54px minmax(0,1fr) 110px 90px;gap:10px;align-items:center;padding:7px 0;border:0;border-bottom:1px solid #1A2030;background:transparent;color:var(--ink);font-size:12.5px;width:100%;text-align:left"><span style="color:var(--mut)">' + t.d.slice(8) + '/' + t.d.slice(5, 7) + '</span><span class="ell">' + esc(t.nm) + (t.parc ? ' <span style="color:var(--mut)">' + t.parc + '</span>' : '') + '</span><span class="ell" style="color:var(--mut)">' + SRC[t.src][0] + '</span><span style="text-align:right">' + brl(t.a) + '</span></button>').join('') + '</div>' : '') + '</div>';
+            (so ? '<div style="margin:6px 0 8px 24px;background:#0E121A;border:1px solid #20263A;border-radius:12px;padding:4px 12px">' + d.items.filter(t => t.sub === s).sort((a, b) => a.d < b.d ? -1 : 1).map(t => '<button data-act="tx" data-v="' + esc(t.id) + '" title="Reclassificar" style="display:grid;grid-template-columns:54px minmax(0,1fr) 110px 90px;gap:10px;align-items:center;padding:7px 0;border:0;border-bottom:1px solid #1A2030;background:transparent;color:var(--ink);font-size:12.5px;width:100%;text-align:left"><span style="color:var(--mut)">' + t.d.slice(8) + '/' + t.d.slice(5, 7) + '</span><span class="ell">' + (t.an ? '<span class="an" title="gasto anual, dividido em 12 meses">' + t.an + '</span>' : '') + esc(t.nm) + (t.parc ? ' <span style="color:var(--mut)">' + t.parc + '</span>' : '') + '</span><span class="ell" style="color:var(--mut)">' + SRC[t.src][0] + '</span><span style="text-align:right">' + brl(t.a) + '</span></button>').join('') + '</div>' : '') + '</div>';
         }).join('') : '') + '</div>';
     }).join('') + '</div></section>';
-  h += '<div class="flex" style="align-items:flex-start"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:20px">' + parcCard + catCard + '</div>' + blkCard + '</div>';
+  h += '<div class="flex" style="align-items:flex-start"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:20px">' + parcCard + anCard(S.y, S.m) + catCard + '</div>' + blkCard + '</div>';
   return h;
 }
 

@@ -114,21 +114,24 @@ function mesFechado(y, m) {
 /* ---------- despesas ---------- */
 const txItems = (y, m) => ((D.tx['tx-' + ymk(y, m)] || {}).items || []);
 const memo = {};
+/* categoria de um lançamento (null = não é gasto) e seu valor como gasto */
+function classif(t) {
+  const o = (cfg().txo || {})[t.id]; if (o === 'x') return null;
+  return o ? { cat: o[0], sub: o[1] } : t.cat ? { cat: t.cat, sub: t.sub } : FinRules.classify(t, cfg().rules || {});
+}
+const valTx = t => t.src === 'card' ? t.v : -t.v;
 function despMonth(y, m) {
   const key = ymk(y, m) + '|' + S.ver; if (memo[key]) return memo[key];
-  const rules = cfg().rules || {};
-  const items = [];
-  const txo = cfg().txo || {};
+  const items = [], reais = txItems(y, m), anu = anuais().ids;
   let card = false;
-  txItems(y, m).forEach(t => {
+  reais.forEach(t => {
     if (t.src === 'card') card = true;
-    const o = txo[t.id];
-    if (o === 'x') return;
-    const c = o ? { cat: o[0], sub: o[1] } : t.cat ? { cat: t.cat, sub: t.sub } : FinRules.classify(t, rules);
-    if (!c) return;
-    const a = t.src === 'card' ? t.v : -t.v;
-    items.push(Object.assign({}, t, { a, cat: c.cat, sub: c.sub, grp: groupOf(c.sub), nm: t.man ? t.desc : FinRules.display(FinRules.merchant(t)) }));
+    const c = classif(t);
+    if (!c || anu.has(t.id)) return;
+    items.push(Object.assign({}, t, { a: valTx(t), cat: c.cat, sub: c.sub, grp: groupOf(c.sub), nm: t.man ? t.desc : FinRules.display(FinRules.merchant(t)) }));
   });
+  /* gastos anuais: a parte do mês, no lugar da cobrança inteira (só em meses com lançamentos importados) */
+  if (reais.length) anDoMes(y, m).forEach(({ g, n, a }) => items.push(Object.assign({}, g.t, { a, cat: g.cat, sub: g.sub, grp: groupOf(g.sub), nm: g.nm, parc: '', an: n + '/12' })));
   const sum = (f) => { const o = {}; items.forEach(t => { const k = f(t); o[k] = (o[k] || 0) + t.a; }); return o; };
   const T = items.reduce((a, t) => a + t.a, 0);
   /* o mês só conta como completo quando há lançamentos do cartão (a maior parte dos gastos) */
