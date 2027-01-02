@@ -79,8 +79,8 @@ const SAUDE = (() => {
 
   /* ---------- corpo ---------- */
   // chave: nome, unidade, casas, sentido favorável (+1 sobe, −1 cai, 0 neutro), cor
-  const MED = { peso: ['Peso', 'kg', 1, -1, '#8AB4FF'], gor: ['Gordura', '%', 1, -1, '#FF9E7A'], mag: ['Massa magra', '%', 1, 1, '#3DDC84'], cin: ['Cintura', 'cm', 1, -1, '#F5C542'], pei: ['Peito', 'cm', 1, 0, '#C4B5FD'], bra: ['Braço', 'cm', 1, 1, '#5EEAD4'], cox: ['Coxa', 'cm', 1, 0, '#FF7AB6'], pes: ['Pescoço', 'cm', 1, -1, '#A3E635'], dob: ['Dobra suprailíaca', 'mm', 1, -1, '#E8ECF2'] };
-  const LIMMED = { peso: [30, 250], gor: [3, 65], mag: [30, 97], cin: [40, 200], pei: [50, 200], bra: [15, 70], cox: [25, 110], pes: [20, 70], dob: [2, 80] };
+  const MED = { peso: ['Peso', 'kg', 1, -1, '#8AB4FF'], gor: ['Gordura', '%', 1, -1, '#FF9E7A'], mag: ['Massa magra', '%', 1, 1, '#3DDC84'], cin: ['Cintura', 'cm', 1, -1, '#F5C542'], qua: ['Quadril', 'cm', 1, 0, '#D96BFF'], pei: ['Peito', 'cm', 1, 0, '#C4B5FD'], bra: ['Braço', 'cm', 1, 1, '#5EEAD4'], cox: ['Coxa', 'cm', 1, 0, '#FF7AB6'], pes: ['Pescoço', 'cm', 1, -1, '#A3E635'], dob: ['Dobra suprailíaca', 'mm', 1, -1, '#E8ECF2'] };
+  const LIMMED = { peso: [30, 250], gor: [3, 65], mag: [30, 97], cin: [40, 200], qua: [50, 200], pei: [50, 200], bra: [15, 70], cox: [25, 110], pes: [20, 70], dob: [2, 80] };
   const medidas = corpo => Object.values((corpo && corpo.med) || {}).filter(m => m && valida(m.d)).sort((a, b) => a.d < b.d ? -1 : 1);
   const pctMagra = m => m.mag != null ? m.mag : m.gor != null ? 100 - m.gor : null;
   const magraKg = m => m.peso != null && pctMagra(m) != null ? m.peso * pctMagra(m) / 100 : null;
@@ -94,7 +94,7 @@ const SAUDE = (() => {
   const FC = { cin: [94, 102], gor: [20, 25] }, fcDe = (cfg, k) => (cfg && cfg.fcs && cfg.fcs[k]) || FC[k], cor3 = (cfg, k, v) => { const f = fcDe(cfg, k); return v <= f[0] ? VD : v <= f[1] ? AM : VM; };
 
   /* ---------- metas corporais: chave: nome, unidade, série ---------- */
-  const GV = { peso: ['Peso', 'kg', 'peso'], cin: ['Cintura', 'cm', 'cin'], gor: ['Gordura', '%', 'gor'], mag: ['Massa magra', 'kg', 'magKg'], pei: ['Peito', 'cm', 'pei'], bra: ['Braço', 'cm', 'bra'], cox: ['Coxa', 'cm', 'cox'], pes: ['Pescoço', 'cm', 'pes'] };
+  const GV = { peso: ['Peso', 'kg', 'peso'], cin: ['Cintura', 'cm', 'cin'], qua: ['Quadril', 'cm', 'qua'], gor: ['Gordura', '%', 'gor'], mag: ['Massa magra', 'kg', 'magKg'], pei: ['Peito', 'cm', 'pei'], bra: ['Braço', 'cm', 'bra'], cox: ['Coxa', 'cm', 'cox'], pes: ['Pescoço', 'cm', 'pes'] };
   // a altura e as metas iniciais são dados pessoais: ficam no Firebase (saude-cfg), não aqui
   const metasDe = cfg => (cfg && cfg.metas) || {}, ordemMetas = m => Object.keys(GV).filter(k => m[k] && isFinite(m[k].v) && valida(m[k].z));
   const comUn = (v, u, d = 1) => nf(v, d) + (u === '%' ? '%' : ' ' + u);
@@ -112,7 +112,7 @@ const SAUDE = (() => {
     const r = (v - atual) / sem, a = Math.abs(r); let msg = 'Ritmo viável', lv = 0;
     if (k === 'peso' && r < 0 && a / atual > 0.01) { msg = 'Rápido demais: acima de 1% do peso por semana'; lv = 2; }
     else if (k === 'peso' && r < 0 && a / atual > 0.005) { msg = 'Acelerado: pode dificultar o ganho de massa magra'; lv = 1; }
-    else if ((k === 'cin' && a > 0.8) || (k === 'gor' && a > 0.6) || (k === 'mag' && r > 0.15) || (['pei', 'cox', 'pes'].includes(k) && a > 0.25) || (k === 'bra' && a > 0.12)) { msg = 'Ambicioso: considere um prazo maior'; lv = 1; }
+    else if ((k === 'cin' && a > 0.8) || (k === 'gor' && a > 0.6) || (k === 'mag' && r > 0.15) || (['qua', 'pei', 'cox', 'pes'].includes(k) && a > 0.25) || (k === 'bra' && a > 0.12)) { msg = 'Ambicioso: considere um prazo maior'; lv = 1; }
     return { msg, lv, r, meio: (atual + v) / 2 };
   }
 
