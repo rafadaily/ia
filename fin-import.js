@@ -1,6 +1,6 @@
 /* Rafael Alves · Finanças — leitura de arquivos dos bancos.
-   Lê, no próprio navegador, faturas do cartão Nubank (PDF), extratos da conta Nubank (PDF ou OFX),
-   extratos do BB (OFX) e arquivos .zip com esses documentos. Nada é enviado a servidores. */
+   Lê, no próprio navegador, faturas do cartão Nubank (PDF), extratos das contas Nubank e BB
+   (PDF ou OFX) e arquivos .zip com esses documentos. Nada é enviado a servidores. */
 (function (root) {
   'use strict';
   const MON = { JAN:1, FEV:2, MAR:3, ABR:4, MAI:5, JUN:6, JUL:7, AGO:8, SET:9, OUT:10, NOV:11, DEZ:12 };
@@ -111,6 +111,87 @@
     return { kind: 'nuconta', ini, fim, sum, ok, tx };
   }
 
+  /* complemento do BB sem a data e a hora que o banco repete (e sem a agência e a conta da transferência) */
+  const semHora = s => s.replace(/^\d{2}\/\d{2}\s+\d{2}:\d{2}\s+/, '').replace(/^\d{3} \d{4} \d{8,14} /, '');
+
+  /* ---------- extrato da conta BB (PDF) ----------
+     Dois modelos: o do site (Dt. balancete … Valor R$ · Saldo, com C ou D) e o do app (Dia · Lote · Documento · Histórico · Valor, com (+) ou (-)).
+     No do app, o histórico pode vir acima ou abaixo da linha do valor: cada texto vai para o valor mais próximo na altura.
+     O resultado tem o mesmo formato e os mesmos textos do OFX, e é conferido: saldo anterior + lançamentos = saldo final. */
+  function parseBB(pages) {
+    const txt = pages.flat().map(lineText).join('\n');
+    if (!/Extrato (de )?conta corrente/i.test(txt) || !/Lan[çc]amentos/i.test(txt) || !/S\s?A\s?L\s?D\s?O/i.test(txt)) return null;
+    const site = /Dt\.?\s*(balancete|movimento)/i.test(txt);
+    if (!site && !(/Hist[óo]rico/i.test(txt) && /\d,\d{2}\s*\([+-]\)/.test(txt))) return null;
+    const iso = s => s.slice(6) + '-' + s.slice(3, 5) + '-' + s.slice(0, 2), r2 = n => Math.round(n * 100) / 100;
+    const FIM = /^(Informa[çc][õo]es Adicionais|Lan[çc]amentos Futuros|Saldos? por dia)/i, PAG = /^(Total Aplica|Aplica[çc][õo]es Financeiras|Transa[çc][ãa]o efetuada|Servi[çc]o de Atendimento|SAC\b|Ouvidoria|Para deficientes)/i;
+    const RUIDO = /Banco do Brasil$|https?:\/\/|^(Extrato|Cliente|Ag[êe]ncia|Conta|Per[íi]odo|Lan[çc]amentos|Dia\b|Dt\.|balancete|movimento|P[áa]gina|\d+\s*\/\s*\d+$|G\d{10,})/i;
+    const RS = /^(\d{2}\/\d{2}\/\d{4})(?:\s+\d{2}\/\d{2}\/\d{4})?(?:\s+\d{4}(?=\s+\d{5}\b))?(?:\s+\d{5})?\s+(?:\d{3}\s+)?(\D.*?)(?:\s+(\d[\d.\-]*))?\s+([\d.]+,\d{2})\s*([CD])(?:\s+[\d.]+,\d{2}\s*[CD])?$/;
+    const regs = []; let fim = false, hx = null;
+    pages.forEach(lines => {
+      if (fim) return;
+      const anc = [], soltos = []; let y0 = Infinity;
+      const cab = lines.find(l => l.items.some(i => /^Hist[óo]rico$/i.test(i.s)) && l.items.some(i => /^Valor/i.test(i.s)));
+      if (cab && !site) { hx = cab.items.find(i => /^Hist[óo]rico$/i.test(i.s)).x - 12; y0 = cab.y; }
+      for (const l of lines) {
+        const t = lineText(l).replace(/\s+/g, ' ').trim();
+        if (l.y >= y0) continue;
+        if (FIM.test(t)) { fim = true; break; }
+        if (PAG.test(t)) break;
+        if (site) {
+          const m = t.match(RS);
+          if (m) { const a = { y: l.y, d: iso(m[1]), v: num(m[4]) * (m[5] === 'D' ? -1 : 1), txt: [{ y: l.y, s: m[2].trim() }] }; anc.push(a); if (/^S ?A ?L ?D ?O$/i.test(a.txt[0].s)) { fim = true; break; } }
+          else if (!RUIDO.test(t)) soltos.push({ y: l.y, s: t });
+          continue;
+        }
+        const m = t.match(/([\d.]+,\d{2})\s*\(([+-])\)$/); let a = null;
+        if (m) { a = { y: l.y, d: null, v: num(m[1]) * (m[2] === '-' ? -1 : 1), txt: [] }; anc.push(a); }
+        else if (RUIDO.test(t)) continue;
+        /* resto da linha: a data e o que estiver na coluna Histórico */
+        const resto = m ? t.slice(0, m.index).trim() : t, dm = resto.match(/^(\d{2}\/\d{2}\/\d{4})\b/);
+        let h;
+        if (hx !== null) h = l.items.filter(i => i.x >= hx && !/^(\d{2}\/\d{2}\/\d{4}|\([+-]\)|[\d.]+,\d{2}(\s*\([+-]\))?)$/.test(i.s)).map(i => i.s).join(' ');
+        else h = resto.replace(/^\d{2}\/\d{2}\/\d{4}\s*/, '').replace(/^(\d[\d.]*\s+)*(?=\D|\d{2}\/\d{2} )/, '');
+        h = h.replace(/\s+/g, ' ').trim(); if (/^[\d.\- ]+$/.test(h)) h = '';   // só lote e documento
+        const o = { y: l.y, s: h, d: dm && dm[1] !== '00/00/0000' ? iso(dm[1]) : null };
+        if (a) { if (o.d) a.d = o.d; if (h) a.txt.push(o); } else if (h || o.d) soltos.push(o);
+      }
+      /* textos soltos: no site, completam o lançamento de cima; no app, vão para o valor mais próximo (empate: o de baixo, se ainda não tem histórico) */
+      soltos.forEach(o => {
+        const cima = anc.filter(a => a.y > o.y).pop(), baixo = anc.find(a => a.y < o.y);
+        let a = cima || null;
+        if (!site && baixo) { const dc = cima ? cima.y - o.y : Infinity, db = o.y - baixo.y; a = Math.abs(dc - db) <= 1 ? (o.d || (!baixo.txt.some(z => !/^\d{2}\/\d{2} \d{2}:\d{2}/.test(z.s)) && !/^\d{2}\/\d{2} \d{2}:\d{2}/.test(o.s)) ? baixo : cima) : dc < db ? cima : baixo; }
+        if (!a && site && regs.length) a = regs[regs.length - 1];   // complemento que passou para a página seguinte
+        if (!a || (Math.abs(a.y - o.y) > 34 && anc.includes(a))) return;
+        if (o.d && !a.d) a.d = o.d;
+        if (o.s) a.txt.push(o);
+      });
+      anc.forEach(a => a.txt.sort((p, q) => q.y - p.y));
+      regs.push(...anc);
+    });
+    let ini = null, fin = null, finD = null, ult = null; const tx = [], seen = {};
+    for (const a of regs) {
+      const type = (a.txt[0] || { s: '' }).s, rot = type.normalize('NFD').replace(/[\u0300-\u036f\s]/g, '').toUpperCase();
+      if (/^SALDOANTERIOR/.test(rot)) { if (ini === null) { ini = a.v; ult = a.d; } continue; }
+      if (rot === 'SALDO') { fin = a.v; finD = a.d; break; }
+      if (/^SALDO/.test(rot)) continue;
+      const d = a.d || ult; if (!d) continue; ult = d;
+      const memoC = semHora(a.txt.slice(1).map(x => x.s).join(' ')), desc = [type, memoC].filter(Boolean).join(' · ');
+      const b = 'bb|' + d + '|' + desc + '|' + a.v; seen[b] = (seen[b] || 0) + 1;
+      tx.push({ d, v: a.v, type, party: memoC, desc, est: memoC || type, id: 'b' + hash(b + '|' + seen[b]), src: 'bb' });
+    }
+    if (!tx.length && fin === null) throw new Error('extrato do BB reconhecido, mas em um modelo que o app ainda não lê');
+    /* período: o do cabeçalho ou, sem ele, do primeiro lançamento ao último saldo */
+    const ds = tx.map(t => t.d).concat(finD || []).sort(), T = txt.replace(/\s+/g, ' ');
+    let start = ds[0], end = ds[ds.length - 1], m;
+    if ((m = T.match(/Per[íi]odo(?: do extrato)?:? ?(\d{2}\/\d{2}\/\d{4}) ?(?:a|at[ée]) ?(\d{2}\/\d{2}\/\d{4})/i))) { start = iso(m[1]); end = iso(m[2]); }
+    else if ((m = T.match(/Per[íi]odo(?: do extrato)?:? ?(\d{2})(?:\/(\d{2}))? (?:a|at[ée]) (\d{2})\/(\d{2})\/(\d{4})/i))) { start = m[5] + '-' + (m[2] || m[4]) + '-' + m[1]; end = m[5] + '-' + m[4] + '-' + m[3]; if (start > end) start = (+m[5] - 1) + start.slice(4); }
+    else if ((m = T.match(/Per[íi]odo do extrato:? ?(\d{2}) ?\/ ?(\d{4})\b/i))) { start = m[2] + '-' + m[1] + '-01'; end = m[2] + '-' + m[1] + '-' + pad(new Date(+m[2], +m[1], 0).getDate()); }
+    if (ds.length) { if (ds[0] < start) start = ds[0]; if (ds[ds.length - 1] > end) end = ds[ds.length - 1]; }
+    const dif = ini !== null && fin !== null ? r2(ini + tx.reduce((s, t) => s + t.v, 0) - fin) : null;
+    return { kind: 'ofx', bank: 'bb', fmt: 'pdf', start, end, bal: fin, balDate: finD || end, dif, ok: dif === null ? null : Math.abs(dif) < 0.01, tx };
+  }
+
   /* ---------- OFX (BB e Nubank) ---------- */
   function parseOFX(text) {
     if (!/<OFX>/i.test(text)) return null;
@@ -154,7 +235,7 @@
       chunk = chunk.split(/<\/STMTTRN>/i)[0];
       const v = parseFloat(tag(chunk, 'TRNAMT').replace(',', '.')); if (!isFinite(v)) return;
       const d = d8(tag(chunk, 'DTPOSTED')), name = tag(chunk, 'NAME'), memo = tag(chunk, 'MEMO'), fitid = tag(chunk, 'FITID');
-      const memoC = memo.replace(/^\d{2}\/\d{2}\s+\d{2}:\d{2}\s+/, '').replace(/^\d{3} \d{4} \d{8,14} /, '');
+      const memoC = semHora(memo);
       const desc = [name, memoC].filter(Boolean).join(' · ');
       const b = bank + '|' + d + '|' + desc + '|' + v; seen[b] = (seen[b] || 0) + 1;
       tx.push({ d, v, type: name, party: memoC, desc, est: memoC || name, fitid, id: (bank === 'bb' ? 'b' : 'n') + hash(b + '|' + seen[b]), src: bank });
@@ -180,8 +261,8 @@
           const r = parseOFX(text); if (r) out.push(Object.assign(r, { file: name })); else errs.push(name + ': formato não reconhecido');
         } else if (low.endsWith('.pdf')) {
           const pages = await pdfPages(await getBuf(), libs.pdfjs);
-          const r = parseFatura(pages) || parseNuConta(pages);
-          if (r) out.push(Object.assign(r, { file: name })); else errs.push(name + ': não parece fatura nem extrato do Nubank');
+          const r = parseFatura(pages) || parseNuConta(pages) || parseBB(pages);
+          if (r) out.push(Object.assign(r, { file: name })); else errs.push(name + ': não parece fatura do Nubank nem extrato do Nubank ou do BB');
         }
       } catch (e) { errs.push(name + ': ' + (e && e.message || e)); }
     };
@@ -189,5 +270,5 @@
     return { docs: out, errs };
   }
 
-  root.FinImport = { readFiles, parseFatura, parseNuConta, parseOFX, pdfPages, hash };
+  root.FinImport = { readFiles, parseFatura, parseNuConta, parseBB, parseOFX, pdfPages, hash };
 })(typeof window !== 'undefined' ? window : globalThis);

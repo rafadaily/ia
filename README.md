@@ -32,6 +32,14 @@ Os dados ficam no Firebase (Firestore), protegidos por login com Google.
 - Campo que o app formata enquanto se digita (ex.: Líquido recebido) não pode depender do evento `change`: o Safari não o dispara. Guardar ao sair do campo (`focusout`).
 - Ao mudar `banco.js`, subir o `?v=` em `index.html` e em `financas.html`.
 
+## Finanças
+- `fin-core.js`: dados e contas · `fin-app.js`: telas · `fin-evo.js`: aba Evolução · `fin-import.js`: leitura dos arquivos dos bancos · `fin-rules.js`: categorias · `fin-ui.js`: janelas, importação e login · `fin-nomes.js`: apelidos. Ao mudar, subir o `?v=` de todos em `financas.html`.
+- O conector repete `fin-rules.js` e parte do `fin-core.js`: mudança em regra ou cálculo precisa ir também para lá.
+- CDI: o Banco Central publica o mês em andamento com valor parcial. Consulta uma vez por dia; `cfg.cdiEm` guarda o dia. O mês só é definitivo se consultado a partir do dia 7 do seguinte; antes, aparece com asterisco e não conta para a meta.
+- Mês fechado (`mesFechado`): 3 ou mais serviços pagos, ou todos os que têm horas no mês. `FECHADOS`: meses encerrados a pedido.
+- Extrato do BB em PDF: modelo do site (C/D) e do app (+/−), com os mesmos textos do OFX. Confere saldo anterior + lançamentos = saldo final e avisa se não bater. Importar o mesmo mês em outro formato substitui, sem duplicar, e mantém as classificações.
+- Categoria com bloco próprio: `CATBL`, em `fin-rules.js` (Compras pessoais = Supérfluos).
+
 ## Exercícios (Agenda, Saúde e Treino)
 - `exercicios.js`: regras em comum da Agenda e do Saúde. Ao mudar, subir o `?v=` em `index.html` e em `saude.html`.
 - Planejados em `data/saude-exe-AAAA-MM` (`it`: exercícios, `ord`: ordem das caixas de cada período na Agenda; depois de `|`, fim do turno). Os feitos vêm dos registros do Treino (`data/treino-AAAA-MM`) e são ligados aos planejados na hora de mostrar.

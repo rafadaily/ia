@@ -62,7 +62,16 @@ const U = {};   // estados de tela (alternâncias, janelas)
 
 /* ---------- configuração (com padrões) ---------- */
 const cfg = () => D.cfg || {};
-const groupOf = sub => (cfg().groups || {})[sub] || FinRules.GROUPS[sub] || 'N';
+const groupOf = sub => (cfg().groups || {})[sub] || FinRules.GROUPS[sub] || blocoCat()[sub] || 'N';
+/* subcategorias das categorias com bloco próprio (ex.: Compras pessoais), exceto nomes que também existem em outra categoria */
+const BC = { ver: -1, m: {} };
+function blocoCat() {
+  if (BC.ver === S.ver) return BC.m;
+  const m = {}, fora = new Set();
+  allCats().forEach(([c, subs]) => subs.forEach(s => { const b = FinRules.CATBL[c]; if (b) m[s] = b; else fora.add(s); }));
+  fora.forEach(s => { delete m[s]; });
+  BC.ver = S.ver; return (BC.m = m);
+}
 
 function goalOf(id, y, m) {
   const k = ymk(y, m), g = GOALS[id];
@@ -93,6 +102,13 @@ function escMonth(y, m) {
     const h = KHB[e.kind] || 0; hWork += h; hrs[e.svc] = (hrs[e.svc] || 0) + h;
   });
   return { renda: any ? renda : null, by, hrs, hWork };
+}
+/* mês fechado: 3 ou mais serviços já pagaram, ou pagaram todos os que têm horas no mês.
+   FECHADOS: meses encerrados a pedido, mesmo com pagamento por lançar. */
+const FECHADOS = ['2026-11'];
+function mesFechado(y, m) {
+  const e = escMonth(y, m), trab = PAID.filter(s => e.hrs[s] > 0), pagos = PAID.filter(s => e.by[s] > 0);
+  return pagos.length >= 3 || FECHADOS.includes(ymk(y, m)) || (trab.length > 0 && trab.every(s => e.by[s] > 0));
 }
 
 /* ---------- despesas ---------- */
@@ -156,7 +172,14 @@ function patMonth(y, m) {
   return { acc, total, rend, pct: rend !== null && base > 0 ? rend / base * 100 : null, exact: jn === k, asOf: acc.map(x => x.asOf).sort()[0] };
 }
 const IR_CDI = 0.15;   // CDI comparado já líquido de IR (alíquota de 15%, aplicações com mais de 2 anos)
-const cdiOf = (y, m) => { const v = (cfg().cdi || {})[ymk(y, m)]; return isFinite(v) ? v : null; };
+/* O Banco Central publica o mês em andamento com o valor acumulado até o dia. Por isso vale o dia da consulta (cfg.cdiEm):
+   a partir do dia 7 do mês seguinte, definitivo; antes disso, provisório; consultado antes de o mês acabar, não serve depois dele. */
+function cdiOf(y, m) {
+  const c = cfg().cdi || {}, k = ymk(y, m), v = c[k]; if (typeof v !== 'number' || !isFinite(v)) return null;
+  const em = cfg().cdiEm || Object.keys(c).sort().pop() + '-08', prox = ymk(...ymAdd(y, m, 1));
+  if (em >= prox + '-07') return { v, prov: false };
+  return em >= prox + '-01' || k === ymk(now.getFullYear(), now.getMonth()) ? { v, prov: true } : null;
+}
 
 /* ---------- resumo de um mês ---------- */
 function month(y, m) {
@@ -166,8 +189,8 @@ function month(y, m) {
   const bal = ativa !== null && d.has ? ativa - d.T : null;
   const poup = bal !== null ? bal + (passiva || 0) : null;
   const hora = ativa !== null && e.hWork > 0 ? ativa / e.hWork : null;
-  const cdi = cdiOf(y, m), cdiLiq = cdi !== null ? cdi * (1 - IR_CDI) : null;
-  return { y, m, e, d, p, ativa, passiva, total: ativa !== null ? ativa + (passiva || 0) : null, desp: d.has ? d.T : null, bal, poup, hora, cdi, cdiLiq, pctCdi: p && p.pct !== null && cdiLiq ? p.pct / cdiLiq * 100 : null };
+  const c = cdiOf(y, m), cdi = c ? c.v : null, cdiLiq = c ? c.v * (1 - IR_CDI) : null;
+  return { y, m, e, d, p, ativa, passiva, total: ativa !== null ? ativa + (passiva || 0) : null, desp: d.has ? d.T : null, bal, poup, hora, cdi, cdiLiq, cdiProv: !!c && c.prov, pctCdi: p && p.pct !== null && cdiLiq ? p.pct / cdiLiq * 100 : null };
 }
 /* meses com algum dado, para as médias e os anos */
 function yearsWithData() {
@@ -218,16 +241,18 @@ function setStatus() {
   el.textContent = S.status === 'error' ? (code === 'permission-denied' ? 'Sem permissão para salvar na sua conta' : code === 'unavailable' ? 'Sem conexão: tentando salvar de novo' : 'Erro ao salvar: ' + ((e && (e.message || code)) || 'desconhecido').slice(0, 120)) : S.status === 'slow' ? 'Demorando para carregar: se não abrir, recarregue a página' : S.status === 'local' ? 'Sem sincronização' : pending.size ? 'Salvando…' : '';
 }
 
-/* CDI do mês (Banco Central, série 4391 — CDI acumulado no mês, % a.m.) */
+/* CDI do mês (Banco Central, série 4391 — CDI acumulado no mês, % a.m.). Consultado uma vez por dia, porque o mês em andamento muda.
+   Grava só os campos do CDI: o resto da configuração pode ter mudado em outro aparelho. */
 async function loadCdi() {
   try {
-    const have = cfg().cdi || {}, last = Object.keys(have).sort().pop();
-    const [ly, lm] = ymAdd(now.getFullYear(), now.getMonth(), -1);
-    if (last && last >= ymk(ly, lm)) return;
-    const r = await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.4391/dados?formato=json&dataInicial=01/01/2023');
+    const h = new Date(), hoje = ymk(h.getFullYear(), h.getMonth()) + '-' + pad(h.getDate()), f = F;
+    if (!f || cfg().cdiEm === hoje) return;
+    const r = await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.4391/dados?formato=json&dataInicial=01/01/2023', { cache: 'no-store' });
     if (!r.ok) return;
-    const arr = await r.json(), cdi = Object.assign({}, have);
-    arr.forEach(x => { const p = x.data.split('/'); cdi[p[2] + '-' + p[1]] = parseFloat(String(x.valor).replace(',', '.')); });
-    setCfg(c => { c.cdi = cdi; });
-  } catch (e) { /* sem internet ou bloqueado: segue sem CDI */ }
+    const arr = await r.json(), cdi = Object.assign({}, cfg().cdi); let n = 0;
+    arr.forEach(x => { const p = x.data.split('/'), v = parseFloat(String(x.valor).replace(',', '.')); if (isFinite(v)) { cdi[p[2] + '-' + p[1]] = v; n++; } });
+    if (!n || f !== F) return;
+    D.cfg = Object.assign({}, cfg(), { cdi, cdiEm: hoje }); S.ver++; render();
+    await f.doc(FP + 'cfg').update({ cdi, cdiEm: hoje });
+  } catch (e) { /* sem internet ou bloqueado: segue com o que há */ }
 }

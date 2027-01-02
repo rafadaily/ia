@@ -220,7 +220,7 @@ async function libs() {
 }
 function mImport() {
   let body = '<label class="drop" id="drop" tabindex="0"><input type="file" id="fin-files" multiple style="display:none">' +
-    (M.busy ? 'Lendo ' + esc(M.busy) + '…' : '<b style="color:var(--ink)">Escolher arquivos</b> ou arraste aqui<br><span style="font-size:12px;color:var(--mut)">Faturas do cartão Nubank e extratos da conta Nubank (PDF ou OFX), extratos do BB (OFX). Pode ser .zip.</span>') + '</label>' +
+    (M.busy ? 'Lendo ' + esc(M.busy) + '…' : '<b style="color:var(--ink)">Escolher arquivos</b> ou arraste aqui<br><span style="font-size:12px;color:var(--mut)">Faturas do cartão Nubank e extratos das contas Nubank e BB, em PDF ou OFX. Pode ser .zip.</span>') + '</label>' +
     '<span style="font-size:12px;color:var(--mut)">Os arquivos são lidos aqui no navegador; só os lançamentos vão para a sua conta.</span>';
   if (M.res) {
     const kinds = { fatura: 'Fatura do cartão', nuconta: 'Extrato Nubank', ofx: 'Extrato' };
@@ -233,7 +233,8 @@ function mImport() {
       return '<div class="row" style="padding:6px 0;border-top:1px solid #20263A"><span class="ell">' + (x.ok === false ? '<span style="color:#F87171">⚠ </span>' : '') + esc(lab) + '</span><span style="color:var(--mut);white-space:nowrap">' + n + ' lançamentos' + (x.kind === 'fatura' ? ' · ' + brl0(x.total) : '') + '</span></div>';
     }).join('') + '</div>' +
       (M.res.errs.length ? '<div style="color:#F87171;font-size:12.5px">' + M.res.errs.map(esc).join('<br>') + '</div>' : '') +
-      M.res.docs.filter(x => x.ok === false && x.kind === 'fatura').map(x => '<span style="color:#FACC15;font-size:12.5px">⚠ Fatura ' + ymLabK(x.key) + ': a soma dos lançamentos difere do total em ' + brl(Math.abs(x.total - x.sum)) + ' (pode ser saldo da fatura anterior). Os lançamentos entram normalmente.</span>').join('');
+      M.res.docs.filter(x => x.ok === false && x.kind === 'fatura').map(x => '<span style="color:#FACC15;font-size:12.5px">⚠ Fatura ' + ymLabK(x.key) + ': a soma dos lançamentos difere do total em ' + brl(Math.abs(x.total - x.sum)) + ' (pode ser saldo da fatura anterior). Os lançamentos entram normalmente.</span>').join('') +
+      M.res.docs.filter(x => x.fmt === 'pdf' && x.ok !== true).map(x => '<span style="color:#FACC15;font-size:12.5px">⚠ Conta BB ' + ymLabK(x.end.slice(0, 7)) + ': ' + (x.ok === null ? 'sem saldo anterior ou final no arquivo para conferir os lançamentos.' : 'os lançamentos lidos diferem do saldo final em ' + brl(Math.abs(x.dif)) + '.') + ' Confira antes de importar.</span>').join('');
   }
   if (M.done) body += '<div style="color:#4ADE80;font-size:13px">' + esc(M.done) + '</div>';
   if (M.rules && !M.done) body += '<div class="row" style="padding:6px 0;border-top:1px solid #20263A;font-size:13px"><span>Regras de classificação</span><span style="color:var(--mut)">' + Object.keys(M.rules.exact || {}).length + ' nomes · ' + (M.rules.rx || []).length + ' padrões</span></div>';
@@ -283,6 +284,7 @@ function applyImport(docs) {
   const touched = new Set(), rm = f => Object.keys(tx).forEach(k => { const n = tx[k].length; tx[k] = tx[k].filter(t => t.man || !f(t)); if (tx[k].length !== n) touched.add(k); });
   let nNew = 0;
   const add = t => { const k = 'tx-' + t.d.slice(0, 7); (tx[k] = tx[k] || []); if (tx[k].some(x => x.id === t.id)) return; const o = {}; ['id', 'd', 'v', 'src', 'desc', 'est', 'type', 'party', 'parc', 'fat', 'card'].forEach(f => { if (t[f] !== undefined && t[f] !== '') o[f] = t[f]; }); tx[k].push(o); touched.add(k); nNew++; };
+  const antes = [];   // lançamentos do BB com classificação própria que vão ser lidos de novo
   const mv = (t, a, nm) => { pat.mv[t.id] = { d: t.d, a, v: -t.v, nm }; };
   docs.forEach(x => {
     if (x.kind === 'fatura') { rm(t => t.src === 'card' && t.fat === x.key); x.tx.forEach(add); }
@@ -291,13 +293,26 @@ function applyImport(docs) {
       x.tx.forEach(t => { if (t.v < 0) add(t); if (/criptomoedas/i.test(t.type || '')) mv(t, 'cripto', 'Cripto Nubank'); else if (/Aplicação|Resgate|RDB|CDB/i.test(t.type || '')) mv(t, 'nu', /RDB|CDB/i.test(t.type) ? 'CDB/RDB Nubank' : 'Nubank'); });
       const k = a.slice(0, 7); pat.m[k] = pat.m[k] || {}; if (x.sum.fim !== null) pat.m[k].nu = { ini: x.sum.ini, fim: x.sum.fim, rend: x.sum.rend, src: 'ext' };
     } else if (x.kind === 'ofx') {
-      const k = x.end.slice(0, 7), s = x.bank; rm(t => t.src === s && t.d.slice(0, 7) === k);
+      /* PDF: troca só o período do arquivo; OFX: o mês. Os movimentos do Rende Fácil lidos antes saem junto, para não contar duas vezes */
+      const k = x.end.slice(0, 7), s = x.bank, sai = x.fmt === 'pdf' ? d => d >= x.start && d <= x.end : d => d.slice(0, 7) === k;
+      if (s === 'bb') {
+        Object.values(tx).forEach(l => l.forEach(t => { if (!t.man && t.src === s && sai(t.d) && (cfg().txo || {})[t.id]) antes.push(t); }));
+        Object.keys(pat.mv).forEach(id => { const q = pat.mv[id]; if (q.a === 'rf' && id[0] === 'b' && sai(q.d)) delete pat.mv[id]; });
+      }
+      rm(t => t.src === s && sai(t.d));
       x.tx.forEach(t => { if (t.v < 0) add(t); if (s === 'bb' && /Rende F[aá]cil/i.test(t.desc || '')) mv(t, 'rf', 'BB Rende Fácil'); });
-      if (isFinite(x.bal)) { const kb = (x.balDate || x.end).slice(0, 7); pat.m[kb] = pat.m[kb] || {}; if (s === 'bb') pat.m[kb].bb = { fim: x.bal, src: 'ofx' }; else if (!pat.m[kb].nu || !pat.m[kb].nu.src) pat.m[kb].nu = { fim: x.bal, src: 'ofx' }; }
+      if (typeof x.bal === 'number' && isFinite(x.bal)) { const kb = (x.balDate || x.end).slice(0, 7); pat.m[kb] = pat.m[kb] || {}; if (s === 'bb') pat.m[kb].bb = { fim: x.bal, src: 'ofx' }; else if (!pat.m[kb].nu || !pat.m[kb].nu.src) pat.m[kb].nu = { fim: x.bal, src: 'ofx' }; }
     }
   });
   touched.forEach(k => save(k, { items: tx[k].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0) }));
   save('pat', pat);
+  /* o mesmo lançamento pode ter outro código no PDF e no OFX: a classificação passa para o de mesma data e valor */
+  const troca = {};
+  antes.forEach(t => {
+    const l = tx['tx-' + t.d.slice(0, 7)] || []; if (l.some(z => z.id === t.id)) return;
+    const n = l.find(z => z.src === t.src && z.d === t.d && z.v === t.v && !(cfg().txo || {})[z.id] && !Object.values(troca).includes(z.id)); if (n) troca[t.id] = n.id;
+  });
+  if (Object.keys(troca).length) setCfg(c => { Object.entries(troca).forEach(([a, b]) => { c.txo[b] = c.txo[a]; delete c.txo[a]; }); });
   return { n: nNew, months: touched.size };
 }
 
